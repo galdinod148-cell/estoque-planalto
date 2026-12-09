@@ -122,6 +122,29 @@
 </style>
 </head>
 <body>
+<!-- TELA DE LOGIN NA NUVEM (SINCRONIA 9 APARELHOS) -->
+<div id="cloudLoginOverlay" style="position:fixed;inset:0;background:#0f172a;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#ffffff;padding:28px;border-radius:12px;width:100%;max-width:400px;box-shadow:0 10px 25px rgba(0,0,0,0.3);">
+    <h2 style="margin:0 0 8px 0;color:#1d4ed8;text-align:center;">Posto Planalto</h2>
+    <p style="margin:0 0 18px 0;color:#64748b;font-size:0.9rem;text-align:center;">Acesso Sincronizado à Nuvem</p>
+    <div style="margin-bottom:12px;">
+      <label style="display:block;font-weight:bold;font-size:0.85rem;margin-bottom:4px;">E-mail de Acesso</label>
+      <input type="email" id="cloudEmail" placeholder="postoplanalto@postos..." style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:6px;font-size:1rem;">
+    </div>
+    <div style="margin-bottom:16px;">
+      <label style="display:block;font-weight:bold;font-size:0.85rem;margin-bottom:4px;">Senha</label>
+      <input type="password" id="cloudPass" placeholder="Sua senha" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:6px;font-size:1rem;">
+    </div>
+    <button type="button" id="btnCloudLogin" onclick="fazerLoginNuvem()" style="width:100%;background:#1d4ed8;color:#fff;padding:12px;border:none;border-radius:6px;font-weight:bold;font-size:1rem;cursor:pointer;">Conectar Sistema</button>
+    <p id="cloudLoginMsg" style="color:#dc2626;font-size:0.85rem;text-align:center;margin:10px 0 0 0;"></p>
+  </div>
+</div>
+
+<!-- BIBLIOTECAS FIREBASE -->
+<script src="https://gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
 
 
 <div id="openShiftModal" class="scanner-modal hidden">
@@ -2067,11 +2090,85 @@ var highlightedProdId = null;
 var html5QrCode = null;
 var scannerMode = "shift";
 
+// CONFIGURAÇÃO DO SEU FIREBASE (POSTO PLANALTO)
+var firebaseConfig = {
+  apiKey: "AIzaSyCBT_SCyqIaNOQH7PhKmqssihlgo3zoCDc",
+  authDomain: "controle-de-estoque-e2e6b" + ".firebaseapp.com",
+  databaseURL: "https://controle-de-estoque-e2e6b-default-rtdb" + ".firebaseio.com",
+  projectId: "controle-de-estoque-e2e6b",
+  storageBucket: "controle-de-estoque-e2e6b" + ".firebasestorage.app",
+  messagingSenderId: "850584937428",
+  appId: "1:850584937428:web:acaa03efdc0fb611a66c41"
+};
+
+
+firebase.initializeApp(firebaseConfig);
+var fbAuth = firebase.auth();
+var fbDb = firebase.database();
+var isRemoteUpdate = false;
+var syncInitialized = false;
+
+function fazerLoginNuvem() {
+  var email = document.getElementById("cloudEmail").value.trim();
+  var pass = document.getElementById("cloudPass").value;
+  var msg = document.getElementById("cloudLoginMsg");
+  var btn = document.getElementById("btnCloudLogin");
+  if (!email || !pass) { msg.textContent = "Preencha o e-mail e a senha."; return; }
+  btn.disabled = true;
+  btn.textContent = "Conectando...";
+  msg.textContent = "";
+  fbAuth.signInWithEmailAndPassword(email, pass).catch(function(err) {
+    btn.disabled = false;
+    btn.textContent = "Conectar Sistema";
+    msg.textContent = "E-mail ou senha incorretos.";
+  });
+}
+
+fbAuth.onAuthStateChanged(function(user) {
+  var overlay = document.getElementById("cloudLoginOverlay");
+  if (user) {
+    if (overlay) overlay.style.display = "none";
+    iniciarSincroniaTempoReal();
+  } else {
+    if (overlay) overlay.style.display = "flex";
+  }
+});
+
+function iniciarSincroniaTempoReal() {
+  if (syncInitialized) return;
+  syncInitialized = true;
+  fbDb.ref("postoPlanaltoEstoque").on("value", function(snapshot) {
+    var remoteData = snapshot.val();
+    if (remoteData && Array.isArray(remoteData.products)) {
+      isRemoteUpdate = true;
+      state = Object.assign({}, JSON.parse(JSON.stringify(defaultState)), remoteData);
+      if (!Array.isArray(state.history)) state.history = [];
+      if (!Array.isArray(state.categories)) state.categories = defaultState.categories.slice();
+      if (!state.shiftOperators) state.shiftOperators = { t1: "", t2: "", t3: "", prevT3Op: "" };
+      if (!state.shiftsState || !state.shiftsState[1] || !state.shiftsState[2] || !state.shiftsState[3]) {
+        state.shiftsState = JSON.parse(JSON.stringify(defaultState.shiftsState));
+      }
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      if (typeof renderAll === "function") renderAll();
+      if (typeof populateLoginUsers === "function") populateLoginUsers();
+      isRemoteUpdate = false;
+    } else {
+      fbDb.ref("postoPlanaltoEstoque").set(JSON.parse(JSON.stringify(state)));
+    }
+  });
+}
+
 function saveState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch (e) {}
+  if (!isRemoteUpdate && fbAuth.currentUser) {
+    fbDb.ref("postoPlanaltoEstoque").set(JSON.parse(JSON.stringify(state))).catch(function(err) {
+      console.error("Erro ao sincronizar:", err);
+    });
+  }
 }
+
 
 function manualSave() {
   saveState();
