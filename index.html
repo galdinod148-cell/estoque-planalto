@@ -2091,16 +2091,24 @@ var html5QrCode = null;
 var scannerMode = "shift";
 
 // CONFIGURAÇÃO DO SEU FIREBASE (POSTO PLANALTO)
-var firebaseConfig = {
-  apiKey: "AIzaSyCBT_SCyqIaNOQH7PhKmqssihlgo3zoCDc",
-  authDomain: "controle-de-estoque-e2e6b" + ".firebaseapp.com",
-  databaseURL: "https://controle-de-estoque-e2e6b-default-rtdb" + ".firebaseio.com",
+
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyCBT_SCyqIAnOQH7PhKmqssihlgo3zoCDc",
+  authDomain: "controle-de-estoque-e2e6b.firebaseapp.com",
+  databaseURL: "https://controle-de-estoque-e2e6b-default-rtdb.firebaseio.com",
   projectId: "controle-de-estoque-e2e6b",
-  storageBucket: "controle-de-estoque-e2e6b" + ".firebasestorage.app",
+  storageBucket: "controle-de-estoque-e2e6b.firebasestorage.app",
   messagingSenderId: "850584937428",
-  appId: "1:850584937428:web:acaa03efdc0fb611a66c41"
+  appId: "1:850584937428:web:acaa03efdc0fb611a66c41",
+  measurementId: "G-2Z82XC1PK9"
 };
 
+// Initialize Firebase
 
 firebase.initializeApp(firebaseConfig);
 var fbAuth = firebase.auth();
