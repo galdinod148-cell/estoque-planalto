@@ -1,5 +1,402 @@
 <!DOCTYPE html>
+<html lang="pt-BR"><!DOCTYPE html>
 <html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle de Estoque - Posto Planalto (v16)</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #1d4ed8;
+    --primary-hover: #1e40af;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #cbd5e1;
+    --red-bg: #fef2f2;
+    --red-border: #fca5a5;
+    --red-text: #b91c1c;
+    --amber-bg: #fffbeb;
+    --amber-border: #fcd34d;
+    --amber-text: #b45309;
+    --green-bg: #f0fdf4;
+    --green-border: #86efac;
+    --green-text: #15803d;
+    --gray-bg: #f1f5f9;
+    --gray-text: #475569;
+  }
+  * { box-sizing: border-box; font-family: Arial, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  .container { max-width: 1340px; margin: 0 auto; padding: 16px; }
+  header { background: var(--card); border-bottom: 1px solid var(--border); padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  header h1 { margin: 0; font-size: 1.2rem; color: var(--primary); }
+  .user-badge { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; flex-wrap: wrap; }
+  .badge { padding: 4px 10px; border-radius: 999px; font-weight: bold; font-size: 0.78rem; }
+  .badge-admin { background: #dbeafe; color: #1e40af; }
+  .badge-caixa { background: #e0f2fe; color: #0369a1; }
+  .badge-open { background: #dcfce7; color: #166534; }
+  .badge-closed { background: #fee2e2; color: #991b1b; }
+  .badge-blocked { background: #e2e8f0; color: #334155; }
+  button { cursor: pointer; border: none; border-radius: 6px; padding: 9px 14px; font-weight: bold; font-size: 0.88rem; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+  .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+  .btn-danger { background: #dc2626; color: #fff; }
+  .btn-success { background: #16a34a; color: #fff; }
+  .btn-warning { background: #d97706; color: #fff; }
+
+  .login-wrapper { max-width: 420px; margin: 40px auto; background: var(--card); padding: 28px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); border: 1px solid var(--border); }
+  .login-wrapper h2 { margin-top: 0; color: var(--primary); text-align: center; }
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 0.88rem; font-weight: bold; margin-bottom: 5px; }
+  .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 1rem; background: #fff; color: #000; }
+
+  .shift-banner { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 14px 18px; margin-bottom: 16px; }
+  .shift-status-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 0.85rem; }
+
+  .nav-tabs { display: flex; gap: 8px; margin: 16px 0; flex-wrap: wrap; }
+  .nav-tab { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 10px 16px; border-radius: 8px; }
+  .nav-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  .cat-bar { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+  .cat-pill { background: #e2e8f0; color: #334155; padding: 6px 14px; border-radius: 999px; font-size: 0.85rem; }
+  .cat-pill.active { background: #0f172a; color: #fff; }
+  .search-input { padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.9rem; min-width: 220px; background: #fff; }
+  .filter-check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: bold; color: var(--text); cursor: pointer; padding: 6px 10px; background: #fff; border: 1px solid var(--border); border-radius: 6px; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; margin-bottom: 18px; }
+  .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
+  .card-header h3 { margin: 0; font-size: 1.05rem; }
+  .table-responsive { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+  th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background: #f8fafc; font-weight: bold; color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
+  table input[type="number"], table input[type="text"], table select.row-sel { padding: 6px; border: 1px solid var(--border); border-radius: 5px; font-size: 0.85rem; background: #fff; color: #0f172a; }
+  table input[type="number"] { width: 74px; }
+  table input[type="number"]:disabled { background: #e2e8f0; color: #64748b; cursor: not-allowed; }
+  table input[type="text"].wide { width: 175px; }
+  table input[type="text"].code-inp { width: 105px; }
+
+  .status-pill { display: inline-block; padding: 4px 8px; border-radius: 6px; font-weight: bold; font-size: 0.76rem; }
+  .st-ok { background: var(--green-bg); color: var(--green-text); border: 1px solid var(--green-border); }
+  .st-falta { background: var(--red-bg); color: var(--red-text); border: 1px solid var(--red-border); }
+  .st-sobra { background: var(--amber-bg); color: var(--amber-text); border: 1px solid var(--amber-border); }
+  .st-lock { background: var(--gray-bg); color: var(--gray-text); border: 1px solid var(--border); }
+
+  tr.row-falta { background-color: var(--red-bg); }
+  tr.row-sobra { background-color: var(--amber-bg); }
+  tbody tr { background-color: #ffffff; }
+  tr.row-blocked { background-color: #f8fafc; opacity: 0.88; }
+  tr.row-scanned { outline: 2px solid var(--primary); background-color: #eff6ff; }
+
+  .alert-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+  .alert-card { padding: 14px; border-radius: 8px; border-left: 5px solid; }
+  .alert-falta { background: var(--red-bg); border-color: #dc2626; color: var(--red-text); }
+  .alert-sobra { background: var(--amber-bg); border-color: #d97706; color: var(--amber-text); }
+  .alert-card h4 { margin: 0 0 6px 0; font-size: 1rem; }
+  .alert-card p { margin: 3px 0; font-size: 0.86rem; }
+
+  .summary-totals { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+  .total-box { flex: 1; min-width: 180px; padding: 14px; border-radius: 8px; border: 1px solid var(--border); background: #f8fafc; }
+  .total-box span { font-size: 0.8rem; color: var(--muted); display: block; }
+  .total-box strong { font-size: 1.25rem; }
+  .form-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+  .form-row .form-group { margin-bottom: 0; flex: 1; min-width: 140px; }
+  .save-toast { background: #16a34a; color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 0.82rem; font-weight: bold; }
+  .hidden { display: none !important; }
+
+  .scanner-modal { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.75); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 16px; }
+  .scanner-box { background: var(--card); border-radius: 12px; padding: 18px; width: 100%; max-width: 440px; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
+  .scanner-box h3 { margin: 0 0 8px 0; color: var(--primary); }
+  #qrReaderBox { width: 100%; min-height: 250px; border-radius: 8px; overflow: hidden; background: #0f172a; margin-bottom: 12px; }
+
+  @media print {
+    header, .shift-banner, .nav-tabs, .cat-bar, .no-print, button, .scanner-modal { display: none !important; }
+    body { background: #fff; }
+    .card { border: none; box-shadow: none; padding: 0; }
+    .table-responsive { overflow: visible; }
+  }
+</style>
+</head>
+<body>
+
+
+<div id="openShiftModal" class="scanner-modal hidden">
+  <div class="scanner-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <h3 id="openShiftModalTitle">Abrir Turno</h3>
+      <button type="button" class="btn-outline" onclick="fecharModalAbrirTurno()">Fechar</button>
+    </div>
+    <p id="openShiftModalDesc" style="font-size:0.85rem; color:var(--muted); margin:0 0 12px 0;">
+      Digite a senha do turno correspondente ou a senha do ADM para abrir o turno.
+    </p>
+    <div class="form-group" style="margin-bottom:10px;">
+      <label for="openShiftPinInput">Senha</label>
+      <input type="password" id="openShiftPinInput" placeholder="Digite a senha" onkeydown="if(event.key==='Enter'){confirmarAbrirTurnoComSenha();}">
+    </div>
+    <p id="openShiftError" style="color:#dc2626; font-size:0.84rem; font-weight:bold; margin:0 0 10px 0;"></p>
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button type="button" class="btn-outline" onclick="fecharModalAbrirTurno()">Cancelar</button>
+      <button type="button" class="btn-primary" onclick="confirmarAbrirTurnoComSenha()">Confirmar Abertura</button>
+    </div>
+  </div>
+</div>
+
+<div id="scannerModal" class="scanner-modal hidden">
+  <div class="scanner-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <h3 id="scannerTitle">Leitor de Código (Câmera)</h3>
+      <button type="button" class="btn-outline" onclick="fecharScanner()">Fechar</button>
+    </div>
+    <p id="scannerHint" style="font-size:0.84rem; color:var(--muted); margin:0 0 10px 0;">Aponte a câmera do celular para o código de barras ou QR Code do produto.</p>
+    <div id="qrReaderBox"></div>
+    <p id="scannerStatus" style="font-size:0.84rem; font-weight:bold; color:var(--primary); margin:0; min-height:20px;"></p>
+  </div>
+</div>
+
+<div id="loginScreen" class="login-wrapper">
+  <h2>Controle de Estoque</h2>
+  <p style="text-align:center; color:var(--muted); font-size:0.9rem; margin-bottom:20px;">Empresa: 10 - POSTO PLANALTO (v25)</p>
+
+  <div class="form-group">
+    <label for="loginUserSelect">Selecione o Acesso</label>
+    <select id="loginUserSelect" onchange="toggleShiftField()">
+      <option value="1" data-role="admin">ADM</option>
+      <option value="2" data-role="caixa">Turno 1</option>
+      <option value="3" data-role="caixa">Turno 2</option>
+      <option value="4" data-role="caixa">Turno 3</option>
+    </select>
+  </div>
+
+  <div class="form-group hidden" id="shiftSelectGroup">
+    <label for="loginShiftSelect">Turno de Trabalho</label>
+    <select id="loginShiftSelect">
+      <option value="1">Turno 1</option>
+      <option value="2">Turno 2</option>
+      <option value="3">Turno 3</option>
+    </select>
+  </div>
+
+  <div class="form-group">
+    <label for="loginPinInput">Senha de Acesso</label>
+    <input type="password" id="loginPinInput" placeholder="Digite sua senha" onkeydown="if(event.key==='Enter'){fazerLogin();}">
+  </div>
+
+  <button type="button" class="btn-primary" style="width:100%; padding:12px; font-size:1rem;" onclick="fazerLogin()">Entrar no Sistema</button>
+  <p id="loginError" style="color:#dc2626; font-size:0.88rem; text-align:center; font-weight:bold; margin-top:12px;"></p>
+</div>
+
+<div id="appScreen" class="hidden">
+  <header>
+    <h1>Estoque Conveniência & Posto</h1>
+    <div class="user-badge">
+      <span id="saveToast" class="save-toast hidden">Salvo com sucesso!</span>
+      <button type="button" class="btn-primary" onclick="abrirScanner('shift')">Ler Código (Câmera)</button>
+      <button type="button" class="btn-success" onclick="manualSave()">Salvar Dados</button>
+      <button type="button" class="btn-outline" onclick="window.print()">Imprimir Tela</button>
+      <span id="currentUserName" style="font-weight:bold;"></span>
+      <span id="currentUserRoleBadge" class="badge"></span>
+      <button type="button" class="btn-outline" onclick="fazerLogout()">Sair / Trocar Usuário</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="shift-banner" id="shiftControlBanner">
+      <div>
+        <div style="font-weight:bold; font-size:0.95rem;" id="shiftBannerTitle">Controle de Abertura e Fechamento de Turno</div>
+        <div class="shift-status-row" id="shiftStatusBadges" style="margin-top:6px;"></div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;" id="shiftActionButtons"></div>
+    </div>
+
+    <div class="nav-tabs" id="mainNavTabs"></div>
+
+    <div id="tab-caixa-turno" class="tab-content hidden">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 id="caixaTurnoTitle">Conferência do Turno</h3>
+            <small style="color:var(--muted);" id="caixaTurnoSub"></small>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-primary" onclick="abrirScanner('shift')">Ler Código na Câmera</button>
+            <label class="btn-outline" style="cursor:pointer; display:inline-flex; align-items:center;">
+              Importar Planilha Diária
+              <input type="file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importSpreadsheet(event)">
+            </label>
+            <button type="button" class="btn-outline" onclick="exportVendasCSV()">Exportar Planilha (CSV)</button>
+            <button type="button" class="btn-success" onclick="manualSave()">Salvar Lançamentos</button>
+          </div>
+        </div>
+        <div class="cat-bar" id="catBar-caixa"></div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th style="min-width:190px; position:sticky; left:0; z-index:2; background:#f8fafc;">Produto</th>
+                <th>Código</th>
+                <th>Setor</th>
+                <th>Depósito</th>
+                <th>Cont. Inicial</th>
+                <th>Status Inicial</th>
+                <th>Reposição</th>
+                <th>Vendas</th>
+                <th>Previsto Final</th>
+                <th>Cont. Final</th>
+                <th>Diferença</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-caixa"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-planilha-diaria" class="tab-content hidden">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3>Planilha Diária Única (Turno 1 → Turno 2 → Turno 3)</h3>
+            <small style="color:var(--muted);" id="planilhaDiariaSub">Mesma planilha diária compartilhada entre todos os turnos. O fechamento de um turno alimenta automaticamente o saldo inicial do próximo.</small>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <label class="btn-outline" style="cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+              Anexar Planilha (.xlsx / .csv)
+              <input type="file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importSpreadsheet(event)">
+            </label>
+            <button type="button" class="btn-primary" onclick="exportVendasCSV()">Exportar Planilha Diária (.csv)</button>
+            <button type="button" class="btn-success" onclick="manualSave()">Salvar Planilha</button>
+          </div>
+        </div>
+        <div class="cat-bar" id="catBar-diaria"></div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Produto</th>
+                <th>Área / Categoria</th>
+                <th>Preço Unit.</th>
+                <th>Estoque Entrada</th>
+                <th>Vitrine Inicial</th>
+                <th>T1 (Conf / Rep / Venda / Fech)</th>
+                <th>T2 (Conf / Rep / Venda / Fech)</th>
+                <th>T3 (Conf / Rep / Venda / Fech)</th>
+                <th>Vitrine Atual</th>
+                <th>Vendido Dia (Un)</th>
+                <th>Vendido Dia (R$)</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-diaria"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-vendidos" class="tab-content hidden">
+      <div class="card">
+        <div class="card-header">
+          <h3>Produtos Vendidos no Dia (Totais)</h3>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-outline" onclick="exportVendasCSV()">Exportar Planilha (.csv)</button>
+            <button type="button" class="btn-primary" onclick="copiarVendasWhatsApp()">Copiar Vendas p/ WhatsApp</button>
+          </div>
+        </div>
+        <div class="summary-totals">
+          <div class="total-box">
+            <span>Total de Unidades Vendidas</span>
+            <strong id="totalUnidadesVendidas">0 un</strong>
+          </div>
+
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Produto</th>
+                <th>Área / Categoria</th>
+                <th>Preço Unit.</th>
+                <th>Saída T1</th>
+                <th>Saída T2</th>
+                <th>Saída T3</th>
+                <th>Total Vendido (Un)</th>
+                <th>Total Vendido (R$)</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-vendidos"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-divergencias" class="tab-content hidden">
+      <div class="card">
+        <div class="card-header">
+          <h3>Sobras e Faltas em Destaque</h3>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <select id="divTurnoFilter" onchange="renderDivergencias()" style="padding:8px; border-radius:6px; border:1px solid var(--border);">
+              <option value="all">Todos os Turnos (T1, T2 e T3)</option>
+              <option value="1">Apenas Turno 1</option>
+              <option value="2">Apenas Turno 2</option>
+              <option value="3">Apenas Turno 3</option>
+            </select>
+            <button type="button" class="btn-primary" onclick="copiarResumoWhatsApp()">Copiar Resumo p/ WhatsApp</button>
+          </div>
+        </div>
+        <div class="summary-totals">
+          <div class="total-box">
+            <span>Ocorrências</span>
+            <strong id="totalItensDiv">0 itens</strong>
+          </div>
+        </div>
+        <div id="alertGridContainer" class="alert-grid"></div>
+      </div>
+    </div>
+
+    <div id="tab-historico" class="tab-content hidden">
+      <div class="card">
+        <div class="card-header">
+          <h3>Histórico de Fechamentos de Turnos e Dias (Data & Turno)</h3>
+          <button type="button" class="btn-outline" onclick="exportHistoricoJSON()">Baixar Registro (.json)</button>
+        </div>
+        <div id="historicoContainer"></div>
+      </div>
+    </div>
+
+    <div id="tab-produtos" class="tab-content hidden">
+      <div class="summary-totals">
+
+        <div class="total-box">
+          <span>Total de Itens Catalogados</span>
+          <strong id="adminTotalItensCat">0 itens</strong>
+        </div>
+        <div class="total-box" style="border-left:4px solid #475569;">
+          <span>Itens Bloqueados p/ Contagem</span>
+          <strong id="adminTotalBloqueados">0 itens</strong>
+        </div>
+        <div class="total-box">
+          <span>Unidades em Entrada / Vitrine</span>
+          <strong id="adminTotalEntradaVitrine">0 / 0 un</strong>
+        </div>
+      </div>
+
+      <div class="card" style="border-left:5px solid #16a34a;">
+        <div class="card-header">
+          <div>
+            <h3>Lançar Compra no Estoque (Sem Mexer na Vitrine)</h3>
+            <small style="color:var(--muted);">Ideal para quem cuida de compras: atualiza apenas o Estoque de Entrada / Depósito sem alterar a Vitrine nem os lançamentos dos turnos.</small>
+          </div>
+          <button type="button" class="btn-primary" onclick="abrirScanner('compraProd')">Ler Código na Câmera</button>
+        </div>
+        <div class="form-row">
+          <div class="form-group" style="flex:2; min-width:220px;">
+            <label>Buscar / Selecionar Produto</label>
+            <input type="text" id="compraSearchFilter" placeholder="Digite nome ou código para filtrar..." oninput="populateCompraSelect()" style="margin-bottom:6px;">
+            <select id="compraProdSelect" onchange="syncCompraCurrentStock()"></select>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
