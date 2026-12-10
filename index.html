@@ -473,6 +473,34 @@ tr.row-sobra,
   border-color: #d4af37;
   background: #221e12;
 }
+/* Força Preto & Dourado mesmo em elementos com style="background:#fff" */
+#cloudLoginOverlay > div,
+#loginScreen,
+.login-wrapper,
+.card,
+.scanner-box,
+header,
+.modal-content {
+  background: #14161c !important;
+  background-color: #14161c !important;
+  color: #f3f4f6 !important;
+  border: 1px solid #3f3518 !important;
+}
+
+#cloudLoginOverlay,
+body,
+html {
+  background: #0b0c10 !important;
+  background-color: #0b0c10 !important;
+}
+
+#cloudLoginOverlay h2,
+.login-wrapper h2,
+header h1,
+.card-header h3,
+label {
+  color: #f5d061 !important;
+}
 
 </style>
 </head>
@@ -4843,8 +4871,8 @@ document.addEventListener("click", function (event) {
 }, true);
  
 
-  // =========================================================
-// ABA EXCLUSIVA: ORDENAR PRODUTOS (ARRASTAR & SOLTAR)
+// =========================================================
+// ABA EXCLUSIVA: ORDENAR PRODUTOS (DETECÇÃO AUTOMÁTICA)
 // =========================================================
 let ordemPersonalizadaSalva = [];
 let itemArrastadoIndex = null;
@@ -4858,19 +4886,34 @@ function carregarOrdemPersonalizada() {
   }
 }
 
-// Reordena a lista principal de produtos do sistema conforme a ordem salva
+// Localiza automaticamente a lista de produtos em qualquer estrutura do sistema
+function localizarListaProdutosNoSistema() {
+  if (typeof state !== "undefined" && state && Array.isArray(state.products)) return state.products;
+  if (typeof appState !== "undefined" && appState && Array.isArray(appState.products)) return appState.products;
+  if (typeof data !== "undefined" && data && Array.isArray(data.products)) return data.products;
+  if (typeof products !== "undefined" && Array.isArray(products)) return products;
+  if (typeof INITIAL_PRODUCTS !== "undefined" && Array.isArray(INITIAL_PRODUCTS)) return INITIAL_PRODUCTS;
+
+  // Busca na janela global qualquer array com objetos que tenham "code" e "name"
+  for (const key of Object.keys(window)) {
+    try {
+      const val = window[key];
+      if (Array.isArray(val) && val.length > 10 && val[0] && (val[0].code || val[0].codigo)) {
+        return val;
+      }
+      if (val && typeof val === "object" && Array.isArray(val.products) && val.products.length > 0) {
+        return val.products;
+      }
+    } catch (e) {}
+  }
+  return [];
+}
+
 function aplicarOrdemPersonalizadaNosProdutos() {
   carregarOrdemPersonalizada();
   if (!ordemPersonalizadaSalva.length) return;
 
-  // Tenta localizar o array de produtos no estado global do sistema
-  let listaProdutos = null;
-  if (typeof state !== "undefined" && Array.isArray(state.products)) {
-    listaProdutos = state.products;
-  } else if (typeof products !== "undefined" && Array.isArray(products)) {
-    listaProdutos = products;
-  }
-
+  const listaProdutos = localizarListaProdutosNoSistema();
   if (!listaProdutos || !listaProdutos.length) return;
 
   const mapaPosicao = new Map();
@@ -4887,13 +4930,11 @@ function aplicarOrdemPersonalizadaNosProdutos() {
   });
 }
 
-// Cria o botão da aba "Ordenar Produtos" e a tela correspondente
 function injetarAbaOrdenacao() {
   const navTabs = document.getElementById("mainNavTabs");
-  const container = document.querySelector("#appScreen .container");
+  const container = document.querySelector("#appScreen .container") || document.querySelector(".container");
   if (!navTabs || !container) return;
 
-  // Evita duplicar se já existir
   if (!document.getElementById("btnTabOrdenar")) {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -4920,7 +4961,7 @@ function injetarAbaOrdenacao() {
         <div class="card-header">
           <div>
             <h3>Ordenar Exibição dos Produtos (Arraste ou use ↑ / ↓)</h3>
-            <small style="color:var(--muted);">Arraste os itens para definir a ordem exata da vitrine/prateleira. Essa ordem vale para o turno, planilha e celular.</small>
+            <small style="color:var(--muted);">Arraste os itens para definir a ordem da prateleira. Depois clique em Salvar Nova Ordem.</small>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             <select id="filtroAreaOrdenacao" onchange="renderizarListaOrdenacao()" style="padding:8px; border-radius:6px;">
@@ -4936,24 +4977,17 @@ function injetarAbaOrdenacao() {
   }
 }
 
-function obterListaProdutosAtual() {
-  if (typeof state !== "undefined" && Array.isArray(state.products)) return state.products;
-  if (typeof products !== "undefined" && Array.isArray(products)) return products;
-  return [];
-}
-
 function renderizarListaOrdenacao() {
   const listEl = document.getElementById("orderListContainer");
   const selectArea = document.getElementById("filtroAreaOrdenacao");
   if (!listEl) return;
 
-  const lista = obterListaProdutosAtual();
+  const lista = localizarListaProdutosNoSistema();
   if (!lista.length) {
-    listEl.innerHTML = `<p style="color:var(--muted);">Nenhum produto carregado.</p>`;
+    listEl.innerHTML = `<p style="color:#f5d061;">Carregando produtos... Clique em qualquer aba e volte aqui se a lista não aparecer.</p>`;
     return;
   }
 
-  // Preenche o filtro de áreas automaticamente
   if (selectArea && selectArea.options.length <= 1) {
     const areas = [...new Set(lista.map((p) => p.category || p.area || "Geral"))];
     areas.forEach((area) => {
@@ -5014,7 +5048,7 @@ function onDropOrdem(event, targetIndex) {
   event.preventDefault();
   if (itemArrastadoIndex === null || itemArrastadoIndex === targetIndex) return;
 
-  const lista = obterListaProdutosAtual();
+  const lista = localizarListaProdutosNoSistema();
   const [itemMovido] = lista.splice(itemArrastadoIndex, 1);
   lista.splice(targetIndex, 0, itemMovido);
 
@@ -5028,7 +5062,7 @@ function onDragEndOrdem(event) {
 }
 
 function moverProdutoPosicao(indexAtual, direcao) {
-  const lista = obterListaProdutosAtual();
+  const lista = localizarListaProdutosNoSistema();
   const novoIndex = indexAtual + direcao;
   if (novoIndex < 0 || novoIndex >= lista.length) return;
 
@@ -5040,10 +5074,9 @@ function moverProdutoPosicao(indexAtual, direcao) {
 }
 
 function salvarNovaOrdemProdutos() {
-  const lista = obterListaProdutosAtual();
+  const lista = localizarListaProdutosNoSistema();
   const codigosOrdenados = lista.map((p) => String(p.code || p.codigo || p.id || "").trim());
 
-  // Salva no localStorage (o interceptador do Firebase envia automaticamente para os 9 aparelhos)
   localStorage.setItem("posto_planalto_custom_order", JSON.stringify(codigosOrdenados));
 
   if (typeof manualSave === "function") manualSave();
@@ -5053,20 +5086,14 @@ function salvarNovaOrdemProdutos() {
   alert("✅ Ordem dos produtos salva e aplicada em todas as telas!");
 }
 
-// Inicializa a aba e aplica a ordem salva ao carregar e sempre que trocar de aba
-const _navObserver = new MutationObserver(() => {
+// Garante a criação da aba a cada 1 segundo até o login ser concluído
+setInterval(() => {
   injetarAbaOrdenacao();
-  aplicarOrdemPersonalizadaNosProdutos();
-});
-
-const _mainTabsEl = document.getElementById("mainNavTabs");
-if (_mainTabsEl) {
-  _navObserver.observe(_mainTabsEl, { childList: true });
-}
+}, 1000);
 
 window.addEventListener("DOMContentLoaded", () => {
   aplicarOrdemPersonalizadaNosProdutos();
-  setTimeout(injetarAbaOrdenacao, 500);
+  injetarAbaOrdenacao();
 });
 
 </script>
