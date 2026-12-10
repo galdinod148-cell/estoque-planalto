@@ -1,4 +1,1810 @@
+
 <!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle de Estoque - Posto Planalto</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg: #eef2f6;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #1d4ed8;
+    --primary-hover: #1e40af;
+@@ -47,7 +47,7 @@
+  header h1 { margin: 0; font-size: 1.15rem; color: var(--primary); }
+  .header-sub { font-size: 0.78rem; color: var(--muted); }
+  .user-badge { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; flex-wrap: wrap; }
+  .badge { padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 0.76rem; }
+  .badge { padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 0.76rem; white-space: nowrap; }
+  .badge-admin { background: #dbeafe; color: #1e40af; }
+  .badge-caixa { background: #e0f2fe; color: #0369a1; }
+  .badge-open { background: #dcfce7; color: #166534; }
+@@ -171,55 +171,121 @@
+    font-size: 1rem;
+  }
+
+  /* Cartoes para celular na conferencia do turno */
+  /* Cartoes compactos e sem cortes no telemovel */
+  .mobile-shift-cards { display: none; }
+  .prod-mobile-card {
+    background: #fff;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .prod-mobile-card.row-falta { background: var(--red-bg); border-color: var(--red-border); }
+  .prod-mobile-card.row-sobra { background: var(--amber-bg); border-color: var(--amber-border); }
+  .prod-mobile-card.row-scanned { outline: 2px solid var(--primary); }
+  .prod-mobile-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+  .prod-mobile-meta { font-size: 0.8rem; color: var(--muted); margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 10px; }
+  .prod-mobile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .prod-mobile-field label { display: block; font-size: 0.76rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .prod-mobile-controls { display: flex; align-items: center; gap: 6px; }
+  .prod-mobile-controls input {
+  .prod-mobile-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .prod-mobile-top strong {
+    font-size: 0.96rem;
+    line-height: 1.25;
+    min-width: 0;
+    word-break: break-word;
+  }
+  .prod-mobile-meta {
+    font-size: 0.78rem;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    margin-bottom: 8px;
+  }
+  .prod-mobile-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .stat-mini {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 6px 8px;
+    min-width: 0;
+  }
+  .stat-mini span {
+    display: block;
+    color: var(--muted);
+    font-size: 0.68rem;
+  }
+  .stat-mini strong {
+    font-size: 0.86rem;
+    color: var(--text);
+  }
+  .prod-mobile-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .prod-mobile-field { min-width: 0; }
+  .prod-mobile-field label {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .prod-mobile-controls {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) 34px;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    min-height: 42px;
+    padding: 8px;
+  }
+  .prod-mobile-controls input,
+  .prod-mobile-field > input {
+    width: 100%;
+    min-width: 0;
+    height: 38px;
+    min-height: 38px;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 1rem;
+    font-size: 0.92rem;
+    text-align: center;
+    background: #fff;
+    color: var(--text);
+  }
+  .qty-tap {
+    min-width: 42px;
+    height: 42px;
+    width: 34px;
+    min-width: 34px;
+    height: 38px;
+    min-height: 38px;
+    padding: 0;
+    border-radius: 8px;
+    background: #e2e8f0;
+    color: var(--text);
+    font-size: 1.1rem;
+    font-size: 1rem;
+  }
+  .prod-mobile-footer {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 0.85rem;
+    font-size: 0.8rem;
+  }
+
+  .status-pill { display: inline-block; padding: 4px 8px; border-radius: 6px; font-weight: 700; font-size: 0.76rem; }
+  .status-pill { display: inline-block; padding: 4px 8px; border-radius: 6px; font-weight: 700; font-size: 0.76rem; white-space: nowrap; }
+  .st-ok { background: var(--green-bg); color: var(--green-text); border: 1px solid var(--green-border); }
+  .st-falta { background: var(--red-bg); color: var(--red-text); border: 1px solid var(--red-border); }
+  .st-sobra { background: var(--amber-bg); color: var(--amber-text); border: 1px solid var(--amber-border); }
+@@ -780,1636 +846,4 @@
+  { "code": "6152", "name": "FILTRO WEGA WO-340 OLEO", "price": 20.0, "stockEntrada": 3.0, "stockVitrine": 0.0 },
+  { "code": "6156", "name": "FILTRO WEGA FAP-9121 AR", "price": 35.0, "stockEntrada": 3.0, "stockVitrine": 0.0 },
+  { "code": "6239", "name": "FILTRO WEGA WOE-710 OLEO", "price": 30.0, "stockEntrada": 4.0, "stockVitrine": 0.0 },
+  { "code": "6415", "name": "FILTRO WEGA FAP-3289 AR", "price": 15.0, "stockEntrada": 2.0, "stockVitrine": 0.0 },
+  { "code": "6416", "name": "FILTRO WEGA FAP-2827 AR", "price": 15.0, "stockEntrada": 5.0, "stockVitrine": 0.0 },
+  { "code": "6418", "name": "FILTRO WEGA FAP-9003", "price": 26.0, "stockEntrada": 5.0, "stockVitrine": 0.0 },
+  { "code": "6420", "name": "FILTRO WEGA FAP-3287", "price": 21.0, "stockEntrada": 7.0, "stockVitrine": 0.0 },
+  { "code": "6477", "name": "LIMPADOR DE RADIADOR 500ML", "price": 22.0, "stockEntrada": 5.0, "stockVitrine": 0.0 },
+  { "code": "6484", "name": "FILTRO VOX LBM-013 OLEO", "price": 20.0, "stockEntrada": 1.0, "stockVitrine": 0.0 },
+  { "code": "6494", "name": "FILTRO WEGA W-UNI 0005 OLEO", "price": 20.0, "stockEntrada": 6.0, "stockVitrine": 0.0 },
+  { "code": "6570", "name": "FILTRO WEGA W-UNI 0004 OLEO", "price": 17.0, "stockEntrada": 2.0, "stockVitrine": 0.0 },
+  { "code": "6597", "name": "FILTRO WEGA FAP-6008", "price": 42.0, "stockEntrada": 2.0, "stockVitrine": 0.0 },
+  { "code": "6598", "name": "FILTRO WEGA WOE-912 OLEO", "price": 30.0, "stockEntrada": 3.0, "stockVitrine": 0.0 },
+  { "code": "6674", "name": "FILTRO WEGA FAP-3269 AR", "price": 35.0, "stockEntrada": 1.0, "stockVitrine": 0.0 },
+  { "code": "6733", "name": "FILTRO WEGA FAP-4033 AR", "price": 20.0, "stockEntrada": 5.0, "stockVitrine": 0.0 },
+  { "code": "6752", "name": "FILTRO WEGA FAP-9273 AR", "price": 42.0, "stockEntrada": 3.0, "stockVitrine": 0.0 },
+  { "code": "6754", "name": "FILTRO WEGA WO-460 OLEO", "price": 30.0, "stockEntrada": 1.0, "stockVitrine": 0.0 },
+  { "code": "6781", "name": "FILTRO WEGA FAP-4872/1 AR", "price": 30.0, "stockEntrada": 3.0, "stockVitrine": 0.0 },
+  { "code": "6820", "name": "VARGAS FLUIDO FREIO DOT 4 200ML", "price": 20.0, "stockEntrada": 36.0, "stockVitrine": 0.0 },
+  { "code": "6835", "name": "FILTRO WEGA FAP-4877 AR", "price": 40.0, "stockEntrada": 4.0, "stockVitrine": 0.0 },
+  { "code": "6843", "name": "TOMADA DUPLA 2P + T 10A 250V 4X2", "price": 17.7, "stockEntrada": 2.0, "stockVitrine": 0.0 },
+  { "code": "6876", "name": "FILTRO WEGA WR-295 AR", "price": 50.0, "stockEntrada": 3.0, "stockVitrine": 0.0 },
+  { "code": "7045", "name": "FILTRO WEGA WO-170 OLEO", "price": 20.0, "stockEntrada": 3.0, "stockVitrine": 0.0 },
+  { "code": "7046", "name": "FILTRO WEGA FAP-4049", "price": 20.0, "stockEntrada": 4.0, "stockVitrine": 0.0 },
+  { "code": "7090", "name": "FILTRO WEGA WO-370 OLEO", "price": 21.0, "stockEntrada": 7.0, "stockVitrine": 0.0 },
+  { "code": "7091", "name": "FILTRO WEGA FCI-1620 COMBUSTIVEL", "price": 25.0, "stockEntrada": 4.0, "stockVitrine": 0.0 },
+  { "code": "7212", "name": "FILTRO WEGA JFO-211 OLEO", "price": 22.0, "stockEntrada": 5.0, "stockVitrine": 0.0 },
+  { "code": "7227", "name": "FILTRO WEGA WOE-803 OLEO", "price": 25.0, "stockEntrada": 2.0, "stockVitrine": 0.0 },
+  { "code": "7275", "name": "FILTRO WEGA JFA-135 AR", "price": 30.0, "stockEntrada": 8.0, "stockVitrine": 0.0 },
+  { "code": "7327", "name": "FILTRO WEGA FCI-1650 COMBUSTIVEL", "price": 30.0, "stockEntrada": 8.0, "stockVitrine": 0.0 },
+  { "code": "7484", "name": "FILTRO WEGA JFC-207/3 COMBUSTIVEL", "price": 53.0, "stockEntrada": 4.0, "stockVitrine": 0.0 },
+  { "code": "7491", "name": "FILTRO WEGA WO-153 OLEO", "price": 30.0, "stockEntrada": 5.0, "stockVitrine": 0.0 },
+  { "code": "7493", "name": "FILTRO WEGA FAP-9286 AR", "price": 35.0, "stockEntrada": 6.0, "stockVitrine": 0.0 },
+  { "code": "7566", "name": "AROMATIZANTE LITTLE TREES - DIVERSOS", "price": 24.0, "stockEntrada": 2.0, "stockVitrine": 0.0 },
+  { "code": "7590", "name": "FILTRO WEGA FCC-225 COMBUSTIVEL", "price": 9.0, "stockEntrada": 2.0, "stockVitrine": 0.0 },
+  { "code": "7660", "name": "FILTRO WEGA FCI-1630 COMBUSTIVEL", "price": 25.0, "stockEntrada": 2.0, "stockVitrine": 0.0 },
+  { "code": "7777", "name": "FILTRO WEGA FAP-4043 AR", "price": 29.0, "stockEntrada": 4.0, "stockVitrine": 0.0 },
+  { "code": "7779", "name": "FILTRO WEGA JFO-0H01 OLEO", "price": 27.0, "stockEntrada": 9.0, "stockVitrine": 0.0 },
+  { "code": "7832", "name": "FILTRO WEGA JFO-0H00 OLEO", "price": 25.0, "stockEntrada": 6.0, "stockVitrine": 0.0 },
+  { "code": "7853", "name": "FILTRO WEGA JFA-0K16 AR", "price": 39.0, "stockEntrada": 6.0, "stockVitrine": 0.0 },
+  { "code": "7919", "name": "FILTRO WEGA WO-121 OLEO", "price": 25.0, "stockEntrada": 4.0, "stockVitrine": 0.0 },
+  { "code": "7922", "name": "FUNIL PARA BOMBONA", "price": 1.343, "stockEntrada": 36.0, "stockVitrine": 0.0 },
+  { "code": "7924", "name": "FILTRO WEGA FAP-2829 AR", "price": 44.0, "stockEntrada": 4.0, "stockVitrine": 0.0 },
+  { "code": "7947", "name": "FILTRO WEGA FAP-4046/1 AR", "price": 80.0, "stockEntrada": 2.0, "stockVitrine": 0.0 },
+  { "code": "8018", "name": "FILTRO WEGA JFA-0H29 AR", "price": 52.0, "stockEntrada": 11.0, "stockVitrine": 0.0 },
+  { "code": "8099", "name": "FILTRO WEGA FAP-2840 AR", "price": 28.0, "stockEntrada": 3.0, "stockVitrine": 0.0 },
+  { "code": "8108", "name": "REF FANTA LARANJA LATA 310 ML", "price": 5.0, "stockEntrada": 9.0, "stockVitrine": 0.0 },
+  { "code": "8109", "name": "COCA COLA LATA 310 ML", "price": 5.0, "stockEntrada": 50.0, "stockVitrine": 0.0 },
+  { "code": "8145", "name": "LUBRAX VALORA SN 0W20 PLUS SINTETICO", "price": 57.0, "stockEntrada": 31.0, "stockVitrine": 0.0 },
+  { "code": "8215", "name": "DESENGRIPANTE RADNAQ LUB 40", "price": 18.0, "stockEntrada": 1.0, "stockVitrine": 0.0 },
+  { "code": "8218", "name": "CERV AMSTEL PURO MALTE LATA 269ML", "price": 5.0, "stockEntrada": 64.0, "stockVitrine": 0.0 },
+  { "code": "8232", "name": "HALLS CEREJA", "price": 2.5, "stockEntrada": 27.0, "stockVitrine": 0.0 },
+  { "code": "8242", "name": "HALLS MENTOL", "price": 2.5, "stockEntrada": 35.0, "stockVitrine": 0.0 },
+  { "code": "8245", "name": "HALLS EXTRA FORTE", "price": 2.5, "stockEntrada": 41.0, "stockVitrine": 0.0 },
+  { "code": "8253", "name": "CIG CARLTON BOX RED", "price": 18.25, "stockEntrada": 125.0, "stockVitrine": 0.0 },
+  { "code": "8309", "name": "REF SPRITE PET 2 LITROS", "price": 12.0, "stockEntrada": 10.0, "stockVitrine": 0.0 },
+  { "code": "8312", "name": "COCA COLA ZERO LATA 310 ML", "price": 5.0, "stockEntrada": 21.0, "stockVitrine": 0.0 },
+  { "code": "8315", "name": "MONSTER MANGO 473 ML", "price": 12.0, "stockEntrada": 3.0, "stockVitrine": 0.0 },
+  { "code": "8392", "name": "HALLS MORANGO", "price": 2.5, "stockEntrada": 24.0, "stockVitrine": 0.0 },
+  { "code": "8469", "name": "FILTRO WEGA FAP-5218 AR", "price": 33.0, "stockEntrada": 5.0, "stockVitrine": 0.0 },
+  { "code": "8502", "name": "ROTHMANS RED BOX", "price": 12.5, "stockEntrada": 112.0, "stockVitrine": 0.0 },
+  { "code": "8562", "name": "FILTRO WEGA JFO-0210 OLEO", "price": 25.0, "stockEntrada": 4.0, "stockVitrine": 0.0 },
+  { "code": "8590", "name": "CERV CORONA EXTRA LN 330 ML", "price": 8.0, "stockEntrada": 10.0, "stockVitrine": 0.0 },
+  { "code": "8728", "name": "ADITIVO FLEX SYSTEM CLEANER MINARDI", "price": 30.0, "stockEntrada": 34.0, "stockVitrine": 0.0 },
+  { "code": "8740", "name": "SUCO DEL VALLE 290ML LTA UVA", "price": 4.5, "stockEntrada": 3.0, "stockVitrine": 0.0 },
+  { "code": "8779", "name": "FILTRO WEGA FAP-4871 AR", "price": 14.0, "stockEntrada": 2.0, "stockVitrine": 0.0 },
+  { "code": "8780", "name": "FILTRO WOE-500 OLEO", "price": 24.0, "stockEntrada": 3.0, "stockVitrine": 0.0 },
+  { "code": "8878", "name": "FILTRO WEGA JFA-0428/1", "price": 37.0, "stockEntrada": 1.0, "stockVitrine": 0.0 },
+  { "code": "8913", "name": "FILTRO WEGA JFA-0193 AR", "price": 50.0, "stockEntrada": 3.0, "stockVitrine": 0.0 },
+  { "code": "8972", "name": "FILTRO WEGA JFA-0440 AR", "price": 47.0, "stockEntrada": 2.0, "stockVitrine": 0.0 },
+  { "code": "8983", "name": "ROTHMANS BLUE  HAND-LELECTED", "price": 12.5, "stockEntrada": 83.0, "stockVitrine": 0.0 },
+  { "code": "8984", "name": "RUFFLES ORIGINAIS 33GR", "price": 8.0, "stockEntrada": 13.0, "stockVitrine": 0.0 },
+  { "code": "8986", "name": "ROTHMANS SILVER BOX", "price": 12.5, "stockEntrada": 36.0, "stockVitrine": 0.0 },
+  { "code": "9040", "name": "FILTRO WEGA WO-412 OLEO", "price": 18.0, "stockEntrada": 4.0, "stockVitrine": 0.0 },
+  { "code": "9110", "name": "FILTRO WEGA JFA-0137 AR", "price": 62.0, "stockEntrada": 4.0, "stockVitrine": 0.0 },
+  { "code": "9126", "name": "FILTRO WEGA WO-545", "price": 26.0, "stockEntrada": 5.0, "stockVitrine": 0.0 },
+  { "code": "9151", "name": "HALLS MENTA VERDE", "price": 2.5, "stockEntrada": 36.0, "stockVitrine": 0.0 },
+  { "code": "9157", "name": "ATF 500 ML TA PLUS PANTHER", "price": 25.0, "stockEntrada": 80.0, "stockVitrine": 0.0 },
+  { "code": "9195", "name": "LUBRIOIL ATF TA 500ML", "price": 20.0, "stockEntrada": 13.0, "stockVitrine": 0.0 },
+  { "code": "9203", "name": "DIESEL B S10 ADITIVADO", "price": 7.59, "stockEntrada": 7258.11, "stockVitrine": 0.0 },
+  { "code": "9220", "name": "PETRONAS 5W40 SINTETICO 1L", "price": 60.0, "stockEntrada": 15.0, "stockVitrine": 0.0 },
+  { "code": "9221", "name": "FILTRO WEGA WO-139", "price": 35.0, "stockEntrada": 3.0, "stockVitrine": 0.0 },
+  { "code": "9232", "name": "PETROL 20W50 SL MINERAL 1 L", "price": 45.0, "stockEntrada": 18.0, "stockVitrine": 0.0 },
+  { "code": "9233", "name": "PETROL 20W50 4T MOTO 1 L", "price": 40.0, "stockEntrada": 23.0, "stockVitrine": 0.0 },
+  { "code": "9279", "name": "FILTRO WEGA JFA-0428 2 AR", "price": 35.0, "stockEntrada": 1.0, "stockVitrine": 0.0 },
+  { "code": "9286", "name": "FILTRO WEGA WOE-681", "price": 42.0, "stockEntrada": 5.0, "stockVitrine": 0.0 },
+  { "code": "9342", "name": "CHEETOS LUA PARMESAO 35GR", "price": 6.0, "stockEntrada": 6.0, "stockVitrine": 0.0 },
+  { "code": "9345", "name": "ROTHMANS BLUE GLOBAL", "price": 11.0, "stockEntrada": 20.0, "stockVitrine": 0.0 },
+  { "code": "9402", "name": "CHOC HERSHEYS CHOCOTUBES AO LEITE 25", "price": 4.0, "stockEntrada": 3.0, "stockVitrine": 0.0 },
+  { "code": "9429", "name": "CHOC HERSHEYS CHOCOTUBES AO LEITE 25", "price": 4.0, "stockEntrada": 16.0, "stockVitrine": 0.0 },
+  { "code": "9431", "name": "TORCIDA  COSTELINHA/LIMAO", "price": 5.0, "stockEntrada": 2.0, "stockVitrine": 0.0 },
+  { "code": "9432", "name": "TORCIDA  PAO DE ALHO", "price": 4.0, "stockEntrada": 3.0, "stockVitrine": 0.0 },
+  { "code": "9437", "name": "DIESEL  S500 GRID ADIT", "price": 7.39, "stockEntrada": 7823.61, "stockVitrine": 0.0 },
+  { "code": "9447", "name": "GATORADE BLUE BERRY 500ML", "price": 8.0, "stockEntrada": 6.0, "stockVitrine": 0.0 },
+  { "code": "9458", "name": "LUBRAX SUPERA  SINTETICO PREMIUM 5W-", "price": 65.0, "stockEntrada": 19.0, "stockVitrine": 0.0 },
+  { "code": "9546", "name": "ARLA 32 GALAO 5LTS", "price": 40.0, "stockEntrada": 2.0, "stockVitrine": 0.0 },
+  { "code": "9563", "name": "TORCIDA CHURRASCO 60 GR", "price": 5.0, "stockEntrada": 3.0, "stockVitrine": 0.0 },
+  { "code": "9589", "name": "SNAC SKINY NATURAL 35 GR", "price": 3.5, "stockEntrada": 18.0, "stockVitrine": 0.0 },
+  { "code": "9644", "name": "LUBRAX VALORA SP 0W-20 LT", "price": 50.0, "stockEntrada": 49.0, "stockVitrine": 0.0 },
+  { "code": "9653", "name": "FANDANGOS PRESUNTO 35G", "price": 6.0, "stockEntrada": 6.0, "stockVitrine": 0.0 },
+  { "code": "9654", "name": "RUFFLES CHURRASCO 33G", "price": 8.0, "stockEntrada": 3.0, "stockVitrine": 0.0 },
+  { "code": "9773", "name": "ROTHMAS GLOBAL RED", "price": 11.0, "stockEntrada": 82.0, "stockVitrine": 0.0 },
+  { "code": "9774", "name": "KENT PRO RED", "price": 11.0, "stockEntrada": 37.0, "stockVitrine": 0.0 },
+  { "code": "9789", "name": "KENT PRO  BLUE BOX", "price": 11.0, "stockEntrada": 74.0, "stockVitrine": 0.0 },
+  { "code": "9802", "name": "ARL 1047", "price": 48.0, "stockEntrada": 2.0, "stockVitrine": 0.0 },
+  { "code": "25023811", "name": "KENT PRO SILVER", "price": 11.0, "stockEntrada": 53.0, "stockVitrine": 0.0 },
+  { "code": "25023816", "name": "MINI MINTY", "price": 3.0, "stockEntrada": 7.0, "stockVitrine": 0.0 },
+  { "code": "25023817", "name": "LUBRAX TOP AUTO 5W-30 SQ SINTETICO", "price": 55.0, "stockEntrada": 111.0, "stockVitrine": 0.0 },
+  { "code": "25023835", "name": "LUBRAX TOP AUTO SEMISSINTETICO SN 15", "price": 66.0, "stockEntrada": 53.0, "stockVitrine": 0.0 },
+  { "code": "25023839", "name": "LUBRAX TOP AUTO 20W-50 SL 1LT", "price": 50.0, "stockEntrada": 102.0, "stockVitrine": 0.0 },
+  { "code": "25023840", "name": "LUBRAX TOP AUTO 10W-40 SN SEMISSINTE", "price": 66.0, "stockEntrada": 55.0, "stockVitrine": 0.0 },
+  { "code": "25023873", "name": "OLEO LUBRAX TOP MOTO 20W50 SL 1L", "price": 48.0, "stockEntrada": 70.0, "stockVitrine": 0.0 },
+  { "code": "25023885", "name": "LUBRAX  2T TC 500ML", "price": 35.0, "stockEntrada": 87.0, "stockVitrine": 0.0 },
+  { "code": "25023888", "name": "LUBRAX TOP MOTO 10W30 1LT", "price": 56.0, "stockEntrada": 51.0, "stockVitrine": 0.0 },
+  { "code": "250238923", "name": "SELENIA PERFORM 5W30 1LT", "price": 64.0, "stockEntrada": 24.0, "stockVitrine": 0.0 },
+  { "code": "250238935", "name": "LUBRAX TOP AUTO 5W40 508/509 POUCH 1", "price": 90.0, "stockEntrada": 23.0, "stockVitrine": 0.0 },
+  { "code": "250238961", "name": "FLUIDO PARA RADIADOR PETROMARK ROSA", "price": 20.0, "stockEntrada": 95.0, "stockVitrine": 0.0 },
+  { "code": "250238995", "name": "PETRO SYNTIUM 10W40 1L", "price": 50.0, "stockEntrada": 23.0, "stockVitrine": 0.0 },
+  { "code": "250238998", "name": "PETRONAS SELENIA 15W40 SQ 1L", "price": 50.0, "stockEntrada": 20.0, "stockVitrine": 0.0 }
+];
+
+function classifyAndBlockItem(name) {
+  var u = name.toUpperCase();
+  if (
+    u.indexOf("ETANOL") !== -1 || u.indexOf("GASOLINA") !== -1 || u.indexOf("DIESEL") !== -1 ||
+    u.indexOf("ARLA 32") !== -1 || u.indexOf("BOMBONA") !== -1 || u.indexOf("FUNIL PARA BOMBONA") !== -1
+  ) {
+    return { category: "Pista e Combustíveis", noCount: true };
+  }
+  if (
+    u.indexOf("FILTRO") !== -1 || u.indexOf("CORREIA") !== -1 || u.indexOf("ENGATE") !== -1 ||
+    u.indexOf("ASSENTO DECA") !== -1 || u.indexOf("TOMADA DUPLA") !== -1 || u.indexOf("FITA ISOLANTE") !== -1 ||
+    u.indexOf("ARL 1047") !== -1
+  ) {
+    return { category: "Filtros e Peças", noCount: true };
+  }
+  if (
+    u.indexOf("LUBRAX") !== -1 || u.indexOf("PETRONAS") !== -1 || u.indexOf("PETROL") !== -1 ||
+    u.indexOf("SELENIA") !== -1 || u.indexOf("SYNTIUM") !== -1 || u.indexOf("ATF") !== -1 ||
+    u.indexOf("LUBRIOIL") !== -1 || u.indexOf("FLUIDO") !== -1 || u.indexOf("ENGINE FLUSH") !== -1 ||
+    u.indexOf("FUEL INJECTOR") !== -1 || u.indexOf("ADITIVO") !== -1 || u.indexOf("DESENGRIPANTE") !== -1 ||
+    u.indexOf("LIMPADOR DE RADIADOR") !== -1 || u.indexOf("LIMPA PARABRISA") !== -1 ||
+    u.indexOf("SILICONE BISNAGA") !== -1 || u.indexOf("LITTLE TREES") !== -1
+  ) {
+    return { category: "Óleos e Lubrificantes", noCount: true };
+  }
+  if (
+    u.indexOf("CIGARRO") !== -1 || u.indexOf("LUCKY STRIKE") !== -1 || u.indexOf("CARLTON") !== -1 ||
+    u.indexOf("ROTHMANS") !== -1 || u.indexOf("ROTHMAS") !== -1 || u.indexOf("KENT PRO") !== -1 ||
+    u.indexOf("ISQUEIRO") !== -1
+  ) {
+    return { category: "Cigarros", noCount: false };
+  }
+  if (u.indexOf("CERV") !== -1) {
+    return { category: "Bebidas Alcoólicas", noCount: false };
+  }
+  if (
+    u.indexOf("COCA COLA") !== -1 || u.indexOf("FANTA") !== -1 || u.indexOf("GUARANA") !== -1 ||
+    u.indexOf("SPRITE") !== -1 || u.indexOf("SCHWEPPERS") !== -1 || u.indexOf("AGUA MINERAL") !== -1 ||
+    u.indexOf("SUCO") !== -1 || u.indexOf("GATORADE") !== -1 || u.indexOf("POWERADE") !== -1 ||
+    u.indexOf("MONSTER") !== -1 || u.indexOf("TODDYNHO") !== -1
+  ) {
+    return { category: "Refrigerantes", noCount: false };
+  }
+  if (
+    u.indexOf("DORITOS") !== -1 || u.indexOf("CEBOLITOS") !== -1 || u.indexOf("CHEETOS") !== -1 ||
+    u.indexOf("TORCIDA") !== -1 || u.indexOf("BACONZITOS") !== -1 || u.indexOf("RUFFLES") !== -1 ||
+    u.indexOf("FANDANGOS") !== -1 || u.indexOf("SKINY") !== -1 || u.indexOf("TRIDENT") !== -1 ||
+    u.indexOf("HALLS") !== -1 || u.indexOf("CHOCOTUBES") !== -1 || u.indexOf("MINI MINTY") !== -1
+  ) {
+    return { category: "Salgadinhos e Doces", noCount: false };
+  }
+  return { category: "Geral", noCount: false };
+}
+
+function buildInitialProducts() {
+  var list = [];
+  for (var i = 0; i < RAW_ITEMS.length; i++) {
+    var item = RAW_ITEMS[i];
+    var name = item.name;
+    var code = item.code ? String(item.code) : "";
+    var price = item.price !== undefined ? Number(item.price) : 0;
+    var stockEntrada = item.stockEntrada !== undefined ? Number(item.stockEntrada) : 0;
+    var stockVitrine = item.stockVitrine !== undefined ? Number(item.stockVitrine) : 0;
+    var info = classifyAndBlockItem(name);
+    list.push({
+      id: 1000 + i,
+      name: name,
+      barcode: code,
+      category: info.category,
+      price: price,
+      noCount: info.noCount,
+      stockEntrada: stockEntrada,
+      stockVitrine: stockVitrine,
+      _baseEntrada: stockEntrada,
+      _baseVitrine: stockVitrine,
+      inT1: "", repT1: 0, sellT1: 0, outT1: "",
+      inT2: "", repT2: 0, sellT2: 0, outT2: "",
+      inT3: "", repT3: 0, sellT3: 0, outT3: ""
+    });
+  }
+  return list;
+}
+
+var defaultState = {
+  categories: [
+    "Refrigerantes",
+    "Bebidas Alcoólicas",
+    "Cigarros",
+    "Salgadinhos e Doces",
+    "Pista e Combustíveis",
+    "Óleos e Lubrificantes",
+    "Filtros e Peças",
+    "Geral"
+  ],
+  users: [
+    { id: 1, name: "ADM", role: "admin", pin: "1234", shift: null },
+    { id: 2, name: "Turno 1", role: "caixa", pin: "2222", shift: 1 },
+    { id: 3, name: "Turno 2", role: "caixa", pin: "3333", shift: 2 },
+    { id: 4, name: "Turno 3", role: "caixa", pin: "4444", shift: 3 }
+  ],
+  shiftsState: {
+    1: { status: "open", openedAt: "", closedAt: "" },
+    2: { status: "locked", openedAt: "", closedAt: "" },
+    3: { status: "locked", openedAt: "", closedAt: "" }
+  },
+  products: buildInitialProducts(),
+  shiftOperators: { t1: "", t2: "", t3: "", prevT3Op: "" },
+  history: []
+};
+
+var state = JSON.parse(JSON.stringify(defaultState));
+try {
+  var saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    var parsed = JSON.parse(saved);
+    if (parsed && Array.isArray(parsed.users) && parsed.users.length > 0 && Array.isArray(parsed.products)) {
+      state = Object.assign({}, JSON.parse(JSON.stringify(defaultState)), parsed);
+      if (!Array.isArray(state.history)) state.history = [];
+      if (!Array.isArray(state.categories)) state.categories = defaultState.categories.slice();
+      if (!state.shiftOperators) state.shiftOperators = { t1: "", t2: "", t3: "", prevT3Op: "" };
+      if (!state.shiftsState || !state.shiftsState[1] || !state.shiftsState[2] || !state.shiftsState[3]) {
+        state.shiftsState = JSON.parse(JSON.stringify(defaultState.shiftsState));
+      }
+    }
+  }
+} catch (e) {
+  state = JSON.parse(JSON.stringify(defaultState));
+}
+
+var currentUser = null;
+var activeShift = 1;
+var selectedCat = "Todos";
+var caixaSearch = "";
+var hideBlockedInShift = true;
+var highlightedProdId = null;
+var pendingShiftToOpen = null;
+var html5QrCode = null;
+var scannerMode = "shift";
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {}
+}
+
+function manualSave() {
+  saveState();
+  var toast = document.getElementById("saveToast");
+  if (toast) {
+    toast.classList.remove("hidden");
+    setTimeout(function() { toast.classList.add("hidden"); }, 2200);
+  }
+}
+
+function formatBRL(val) {
+  return "R$ " + Number(val || 0).toFixed(2).replace(".", ",");
+}
+
+function nowDateTimeBR() {
+  return new Date().toLocaleString("pt-BR");
+}
+
+function normalizeStr(s) {
+  return String(s || "")
+    .trim().toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ");
+}
+
+function parsePtNumber(raw) {
+  if (raw === undefined || raw === null || raw === "") return 0;
+  if (typeof raw === "number") return isNaN(raw) ? 0 : raw;
+  var s = String(raw).trim().replace(/\s+/g, "").replace(/^R\$/i, "");
+  if (!s) return 0;
+  if (s.indexOf(",") !== -1 && s.indexOf(".") !== -1) {
+    s = s.lastIndexOf(",") > s.lastIndexOf(".") ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+  } else if (s.indexOf(",") !== -1) {
+    s = s.replace(",", ".");
+  }
+  var n = Number(s);
+  return isNaN(n) ? 0 : n;
+}
+
+// ================= SCANNER CAMERA =================
+function abrirScanner(mode) {
+  scannerMode = mode || "shift";
+  var modal = document.getElementById("scannerModal");
+  var titleEl = document.getElementById("scannerTitle");
+  var statusEl = document.getElementById("scannerStatus");
+
+  if (mode === "newProd") titleEl.textContent = "Ler Código para Novo Produto";
+  else if (mode === "compraProd") titleEl.textContent = "Ler Código para Entrada de Compra";
+  else if (mode === "adminSearch") titleEl.textContent = "Buscar Produto por Código (ADM)";
+  else titleEl.textContent = "Ler Código (Turno " + activeShift + ")";
+
+  statusEl.textContent = "Iniciando câmera...";
+  modal.classList.remove("hidden");
+
+  if (typeof Html5Qrcode === "undefined") {
+    statusEl.textContent = "Leitor de câmera indisponível sem internet.";
+    return;
+  }
+  if (!html5QrCode) {
+    html5QrCode = new Html5Qrcode("qrReaderBox");
+  }
+
+  var config = {
+    fps: 10,
+    qrbox: { width: 250, height: 150 },
+    formatsToSupport: [
+      Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8,
+      Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E,
+      Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.CODE_39,
+      Html5QrcodeSupportedFormats.ITF, Html5QrcodeSupportedFormats.QR_CODE
+    ]
+  };
+
+  html5QrCode.start(
+    { facingMode: "environment" },
+    config,
+    function(decodedText) {
+      var code = String(decodedText || "").trim();
+      if (code) processarCodigoLido(code);
+    },
+    function() {}
+  ).then(function() {
+    statusEl.textContent = "Câmera ativa — aponte para o código.";
+  }).catch(function() {
+    statusEl.textContent = "Permita o acesso à câmera no navegador (HTTPS ou localhost).";
+  });
+}
+
+function fecharScanner() {
+  var modal = document.getElementById("scannerModal");
+  if (modal) modal.classList.add("hidden");
+  if (html5QrCode && html5QrCode.isScanning) {
+    html5QrCode.stop().catch(function() {});
+  }
+}
+
+function processarCodigoLido(code) {
+  var cleanCode = code.toLowerCase();
+  if (scannerMode === "newProd") {
+    var inp = document.getElementById("newProdBarcode");
+    if (inp) inp.value = code;
+    fecharScanner();
+    return;
+  }
+  if (scannerMode === "compraProd") {
+    var foundCompra = state.products.find(function(cp) {
+      return (cp.barcode && String(cp.barcode).trim().toLowerCase() === cleanCode) || String(cp.id) === code;
+    });
+    fecharScanner();
+    if (!foundCompra) return alert("Código (" + code + ") não encontrado.");
+    var sf = document.getElementById("compraSearchFilter");
+    if (sf) sf.value = code;
+    populateCompraSelect(foundCompra.id);
+    var qtyInp = document.getElementById("compraQtyInput");
+    if (qtyInp) qtyInp.focus();
+    return;
+  }
+  if (scannerMode === "adminSearch") {
+    var admSearch = document.getElementById("adminSearchInput");
+    if (admSearch) {
+      admSearch.value = code;
+      renderAdminSections();
+    }
+    fecharScanner();
+    return;
+  }
+
+  var found = state.products.find(function(p) {
+    return (p.barcode && String(p.barcode).trim().toLowerCase() === cleanCode) || String(p.id) === code;
+  });
+  fecharScanner();
+  if (!found) return alert("Código (" + code + ") não encontrado.");
+
+  highlightedProdId = found.id;
+  selectedCat = "Todos";
+  caixaSearch = code;
+
+  if (currentUser && currentUser.role === "caixa") {
+    var navBtns = document.querySelectorAll(".nav-tab");
+    openTab("caixa-turno", navBtns[0]);
+    setTimeout(function() {
+      var el = document.getElementById("sell-input-" + found.id) || document.getElementById("mob-sell-input-" + found.id);
+      if (el && !el.disabled) el.focus();
+    }, 120);
+  } else {
+    var admSearchInput = document.getElementById("adminSearchInput");
+    if (admSearchInput) {
+      admSearchInput.value = code;
+      renderAdminSections();
+    }
+  }
+}
+
+// ================= TURNOS E LOGIN =================
+function isShiftEditable(t) {
+  var s = state.shiftsState[t];
+  if (!s) return false;
+  if (s.status === "open") return true;
+  if (s.status === "closed") return !!(currentUser && currentUser.role === "admin");
+  return false;
+}
+
+function canOpenShift(t) {
+  if (t === 1) return true;
+  return state.shiftsState[t - 1] && state.shiftsState[t - 1].status === "closed";
+}
+
+function verificarSenhaAberturaTurno(t, pin) {
+  var cleanPin = String(pin || "").trim();
+  if (!cleanPin) return null;
+  return state.users.find(function(u) {
+    if (String(u.pin) !== cleanPin) return false;
+    return u.role === "admin" || (u.role === "caixa" && Number(u.shift) === Number(t));
+  }) || null;
+}
+
+function abrirTurno(t) {
+  if (!canOpenShift(t) && (!currentUser || currentUser.role !== "admin")) {
+    alert("Feche o Turno " + (t - 1) + " antes de abrir o Turno " + t + ".");
+    return;
+  }
+  pendingShiftToOpen = t;
+  document.getElementById("openShiftModalTitle").textContent = "Abrir Turno " + t;
+  document.getElementById("openShiftModalDesc").textContent = "A abertura do Turno " + t + " exige a senha do Turno " + t + " ou do ADM.";
+  document.getElementById("openShiftError").textContent = "";
+  var inp = document.getElementById("openShiftPinInput");
+  inp.value = "";
+  document.getElementById("openShiftModal").classList.remove("hidden");
+  setTimeout(function() { inp.focus(); }, 60);
+}
+
+function fecharModalAbrirTurno() {
+  pendingShiftToOpen = null;
+  document.getElementById("openShiftError").textContent = "";
+  document.getElementById("openShiftModal").classList.add("hidden");
+}
+
+function confirmarAbrirTurnoComSenha() {
+  var t = pendingShiftToOpen;
+  var inp = document.getElementById("openShiftPinInput");
+  if (!t || !inp) return;
+
+  var authorizedUser = verificarSenhaAberturaTurno(t, inp.value);
+  if (!authorizedUser) {
+    document.getElementById("openShiftError").textContent = "Senha inválida! Use a senha do Turno " + t + " ou do ADM.";
+    return;
+  }
+
+  var openedAt = nowDateTimeBR();
+  state.shiftsState[t].status = "open";
+  if (!state.shiftsState[t].openedAt) state.shiftsState[t].openedAt = openedAt;
+  activeShift = t;
+
+  if (authorizedUser.role === "caixa") {
+    if (t === 1) state.shiftOperators.t1 = authorizedUser.name;
+    if (t === 2) state.shiftOperators.t2 = authorizedUser.name;
+    if (t === 3) state.shiftOperators.t3 = authorizedUser.name;
+  }
+
+  fecharModalAbrirTurno();
+  saveState();
+  renderAll();
+}
+
+function fecharTurno(t) {
+  if (!confirm("Deseja fechar o Turno " + t + "?")) return;
+
+  var closedAt = nowDateTimeBR();
+  var outKey = "outT" + t;
+  var sellKey = "sellT" + t;
+  var totalUn = 0;
+  var totalFat = 0;
+
+  for (var i = 0; i < state.products.length; i++) {
+    var p = state.products[i];
+    var calc = calcProductTurn(p, t);
+    if (!p.noCount && (p[outKey] === "" || p[outKey] === null || p[outKey] === undefined)) {
+      p[outKey] = calc.esperadoSaida;
+    }
+    var vendidosTurno = Number(p[sellKey]) || 0;
+    totalUn += vendidosTurno;
+    totalFat += vendidosTurno * (Number(p.price) || 0);
+  }
+
+  state.shiftsState[t].status = "closed";
+  state.shiftsState[t].closedAt = closedAt;
+  if (!state.shiftsState[t].openedAt) state.shiftsState[t].openedAt = closedAt;
+
+  var turnoSnapshot = state.products.map(function(sp) {
+    var sc = calcProductTurn(sp, t);
+    var vTurno = Number(sp[sellKey]) || 0;
+    var rTurno = Number(sp["repT" + t]) || 0;
+    return {
+      barcode: sp.barcode || "",
+      name: sp.name,
+      category: sp.category,
+      price: Number(sp.price) || 0,
+      noCount: !!sp.noCount,
+      stockEntrada: Number(sp.stockEntrada) || 0,
+      vitrineInicial: sc.esperadoEntrada,
+      vitrineFinal: (!sp.noCount && sp[outKey] !== "" && sp[outKey] !== null) ? Number(sp[outKey]) : sc.esperadoSaida,
+      inVal: sp["inT" + t],
+      repVal: rTurno,
+      sellVal: vTurno,
+      outVal: sp[outKey],
+      diffIn: sc.diffIn,
+      diffOut: sc.diffOut,
+      totalUn: vTurno,
+      totalVal: vTurno * (Number(sp.price) || 0)
+    };
+  });
+
+  state.history.unshift({
+    type: "turno",
+    turnNum: t,
+    date: closedAt,
+    shift: "Turno " + t,
+    opT1: state.shiftOperators.t1,
+    opT2: state.shiftOperators.t2,
+    opT3: state.shiftOperators.t3,
+    totalFat: totalFat,
+    totalUn: totalUn,
+    items: turnoSnapshot
+  });
+
+  recalculateStocksFromDay();
+
+  var todosFechados = (
+    state.shiftsState[1].status === "closed" &&
+    state.shiftsState[2].status === "closed" &&
+    state.shiftsState[3].status === "closed"
+  );
+
+  if (todosFechados) {
+    var totalFatDia = 0;
+    var totalUnDia = 0;
+    var snapshotItens = state.products.map(function(prod) {
+      var unDia = (Number(prod.sellT1) || 0) + (Number(prod.sellT2) || 0) + (Number(prod.sellT3) || 0);
+      totalUnDia += unDia;
+      totalFatDia += unDia * (Number(prod.price) || 0);
+      var c1 = calcProductTurn(prod, 1);
+      var c2 = calcProductTurn(prod, 2);
+      var c3 = calcProductTurn(prod, 3);
+      var vitFinal = (!prod.noCount && prod.outT3 !== "" && prod.outT3 !== null) ? Number(prod.outT3) : (Number(prod.stockVitrine) || 0);
+      var itemSnap = {
+        barcode: prod.barcode || "",
+        name: prod.name,
+        category: prod.category,
+        price: Number(prod.price) || 0,
+        noCount: !!prod.noCount,
+        stockEntrada: Number(prod.stockEntrada) || 0,
+        vitrineInicial: Number(prod._baseVitrine !== undefined ? prod._baseVitrine : prod.stockVitrine) || 0,
+        vitrineFinal: Math.max(0, vitFinal),
+        inT1: prod.inT1, repT1: Number(prod.repT1) || 0, sellT1: Number(prod.sellT1) || 0, outT1: prod.outT1,
+        diffInT1: c1.diffIn, diffOutT1: c1.diffOut,
+        inT2: prod.inT2, repT2: Number(prod.repT2) || 0, sellT2: Number(prod.sellT2) || 0, outT2: prod.outT2,
+        diffInT2: c2.diffIn, diffOutT2: c2.diffOut,
+        inT3: prod.inT3, repT3: Number(prod.repT3) || 0, sellT3: Number(prod.sellT3) || 0, outT3: prod.outT3,
+        diffInT3: c3.diffIn, diffOutT3: c3.diffOut,
+        totalUn: unDia,
+        totalVal: unDia * (Number(prod.price) || 0)
+      };
+      prod.stockVitrine = Math.max(0, vitFinal);
+      prod._baseEntrada = Number(prod.stockEntrada) || 0;
+      prod._baseVitrine = prod.stockVitrine;
+      prod.inT1 = ""; prod.repT1 = 0; prod.sellT1 = 0; prod.outT1 = "";
+      prod.inT2 = ""; prod.repT2 = 0; prod.sellT2 = 0; prod.outT2 = "";
+      prod.inT3 = ""; prod.repT3 = 0; prod.sellT3 = 0; prod.outT3 = "";
+      return itemSnap;
+    });
+
+    state.history.unshift({
+      type: "dia",
+      date: closedAt,
+      shift: "Fechamento Completo do Dia (T1 / T2 / T3)",
+      opT1: state.shiftOperators.t1,
+      opT2: state.shiftOperators.t2,
+      opT3: state.shiftOperators.t3,
+      shiftsInfo: JSON.parse(JSON.stringify(state.shiftsState)),
+      totalFat: totalFatDia,
+      totalUn: totalUnDia,
+      items: snapshotItens
+    });
+
+    state.shiftsState = {
+      1: { status: "locked", openedAt: "", closedAt: "" },
+      2: { status: "locked", openedAt: "", closedAt: "" },
+      3: { status: "locked", openedAt: "", closedAt: "" }
+    };
+    state.shiftOperators.prevT3Op = state.shiftOperators.t3 || state.shiftOperators.t2 || state.shiftOperators.t1 || "";
+    state.shiftOperators.t1 = ""; state.shiftOperators.t2 = ""; state.shiftOperators.t3 = "";
+  }
+
+  saveState();
+  renderAll();
+}
+
+function reabrirTurnoAdmin(t) {
+  if (!currentUser || currentUser.role !== "admin") return;
+  state.shiftsState[t].status = "open";
+  state.shiftsState[t].closedAt = "";
+  saveState();
+  renderAll();
+}
+
+function renderShiftBanner() {
+  if (!currentUser) return;
+  var badgesEl = document.getElementById("shiftStatusBadges");
+  var btnsEl = document.getElementById("shiftActionButtons");
+  var titleEl = document.getElementById("shiftBannerTitle");
+  if (!badgesEl || !btnsEl || !titleEl) return;
+
+  var htmlBadges = "";
+  for (var t = 1; t <= 3; t++) {
+    var st = state.shiftsState[t] ? state.shiftsState[t].status : "locked";
+    var cls = st === "open" ? "badge-open" : "badge-closed";
+    var label = st === "open" ? "Aberto" : (st === "closed" ? "Fechado" : "Bloqueado");
+    var dtInfo = "";
+    if (st === "open" && state.shiftsState[t].openedAt) dtInfo = " (" + state.shiftsState[t].openedAt + ")";
+    if (st === "closed" && state.shiftsState[t].closedAt) dtInfo = " (" + state.shiftsState[t].closedAt + ")";
+    htmlBadges += '<span class="badge ' + cls + '">T' + t + ': ' + label + dtInfo + '</span>';
+  }
+  badgesEl.innerHTML = htmlBadges;
+
+  var btnsHtml = "";
+  if (currentUser.role === "admin") {
+    titleEl.textContent = "Gestão de Turnos (ADM)";
+    for (var k = 1; k <= 3; k++) {
+      var curSt = state.shiftsState[k].status;
+      if (curSt === "open") btnsHtml += '<button type="button" class="btn-warning" onclick="fecharTurno(' + k + ')">Fechar T' + k + '</button>';
+      else if (curSt === "locked" && canOpenShift(k)) btnsHtml += '<button type="button" class="btn-primary" onclick="abrirTurno(' + k + ')">Abrir T' + k + '</button>';
+      else if (curSt === "closed") btnsHtml += '<button type="button" class="btn-outline" onclick="reabrirTurnoAdmin(' + k + ')">Reabrir T' + k + '</button>';
+    }
+  } else {
+    var mySt = state.shiftsState[activeShift].status;
+    titleEl.textContent = "Turno " + activeShift + " • " + (mySt === "open" ? "ABERTO" : (mySt === "closed" ? "FECHADO" : "BLOQUEADO"));
+    if (mySt === "open") btnsHtml += '<button type="button" class="btn-warning" onclick="fecharTurno(' + activeShift + ')">Fechar Turno ' + activeShift + '</button>';
+    else if (mySt === "locked" && canOpenShift(activeShift)) btnsHtml += '<button type="button" class="btn-primary" onclick="abrirTurno(' + activeShift + ')">Abrir Turno ' + activeShift + '</button>';
+  }
+  btnsEl.innerHTML = btnsHtml;
+}
+
+function populateLoginUsers() {
+  var sel = document.getElementById("loginUserSelect");
+  if (!sel) return;
+  var usersList = (state && Array.isArray(state.users) && state.users.length > 0) ? state.users : defaultState.users;
+  sel.innerHTML = usersList.map(function(u) {
+    return '<option value="' + u.id + '" data-role="' + u.role + '">' + u.name + '</option>';
+  }).join("");
+  toggleShiftField();
+}
+
+function toggleShiftField() {
+  var sel = document.getElementById("loginUserSelect");
+  var shiftGroup = document.getElementById("shiftSelectGroup");
+  var shiftSelect = document.getElementById("loginShiftSelect");
+  if (!sel || !shiftGroup || !shiftSelect) return;
+  var uid = parseInt(sel.value, 10);
+  var user = state.users.find(function(u) { return u.id === uid; });
+  if (user && user.role === "caixa") {
+    shiftGroup.classList.remove("hidden");
+    if (user.shift) shiftSelect.value = String(user.shift);
+  } else {
+    shiftGroup.classList.add("hidden");
+  }
+}
+
+function fazerLogin() {
+  var uid = parseInt(document.getElementById("loginUserSelect").value, 10);
+  var pin = String(document.getElementById("loginPinInput").value || "").trim();
+  var shift = parseInt(document.getElementById("loginShiftSelect").value, 10) || 1;
+  var errEl = document.getElementById("loginError");
+
+  var user = state.users.find(function(u) { return u.id === uid && String(u.pin) === pin; });
+  if (!user) {
+    errEl.textContent = "Senha incorreta! Verifique a senha digitada.";
+    return;
+  }
+
+  var chosenShift = user.shift || shift;
+  if (user.role === "caixa") {
+    var prevClosed = chosenShift === 1 || (state.shiftsState[chosenShift - 1] && state.shiftsState[chosenShift - 1].status === "closed");
+    if (!prevClosed) {
+      errEl.textContent = "O Turno " + chosenShift + " só pode ser aberto após o fechamento do Turno " + (chosenShift - 1) + ".";
+      return;
+    }
+  }
+
+  errEl.textContent = "";
+  document.getElementById("loginPinInput").value = "";
+  currentUser = user;
+  activeShift = chosenShift;
+
+  if (user.role === "caixa") {
+    if (activeShift === 1) state.shiftOperators.t1 = user.name;
+    if (activeShift === 2) state.shiftOperators.t2 = user.name;
+    if (activeShift === 3) state.shiftOperators.t3 = user.name;
+    saveState();
+  }
+
+  document.getElementById("loginScreen").classList.add("hidden");
+  document.getElementById("appScreen").classList.remove("hidden");
+  document.getElementById("currentUserName").textContent = user.name;
+
+  var badge = document.getElementById("currentUserRoleBadge");
+  if (user.role === "admin") {
+    badge.textContent = "ADM";
+    badge.className = "badge badge-admin";
+  } else {
+    badge.textContent = "Turno " + activeShift;
+    badge.className = "badge badge-caixa";
+  }
+  buildNavigation();
+}
+
+function fazerLogout() {
+  fecharScanner();
+  currentUser = null;
+  document.getElementById("appScreen").classList.add("hidden");
+  document.getElementById("loginScreen").classList.remove("hidden");
+  populateLoginUsers();
+}
+
+function buildNavigation() {
+  var nav = document.getElementById("mainNavTabs");
+  if (!nav || !currentUser) return;
+  if (currentUser.role === "admin") {
+    nav.innerHTML =
+      '<button type="button" class="nav-tab active" onclick="openTab(\'produtos\', this)">Catálogo & Planilha</button>' +
+      '<button type="button" class="nav-tab" onclick="openTab(\'planilha-diaria\', this)">Planilha Diária</button>' +
+      '<button type="button" class="nav-tab" onclick="openTab(\'vendidos\', this)">Vendidos</button>' +
+      '<button type="button" class="nav-tab" onclick="openTab(\'divergencias\', this)">Sobras/Faltas</button>' +
+      '<button type="button" class="nav-tab" onclick="openTab(\'historico\', this)">Histórico</button>' +
+      '<button type="button" class="nav-tab" onclick="openTab(\'usuarios\', this)">Acessos</button>';
+    openTab("produtos", nav.children[0]);
+  } else {
+    nav.innerHTML =
+      '<button type="button" class="nav-tab active" onclick="openTab(\'caixa-turno\', this)">Meu Turno (T' + activeShift + ')</button>' +
+      '<button type="button" class="nav-tab" onclick="openTab(\'planilha-diaria\', this)">Planilha Diária</button>' +
+      '<button type="button" class="nav-tab" onclick="openTab(\'vendidos\', this)">Vendidos</button>' +
+      '<button type="button" class="nav-tab" onclick="openTab(\'divergencias\', this)">Sobras/Faltas</button>';
+    openTab("caixa-turno", nav.children[0]);
+  }
+}
+
+function openTab(tabId, btnEl) {
+  document.querySelectorAll(".tab-content").forEach(function(t) { t.classList.add("hidden"); });
+  var target = document.getElementById("tab-" + tabId);
+  if (target) target.classList.remove("hidden");
+  document.querySelectorAll(".nav-tab").forEach(function(b) { b.classList.remove("active"); });
+  if (btnEl) btnEl.classList.add("active");
+  renderAll();
+}
+
+// ================= CALCULOS DE ESTOQUE =================
+function recalculateStocksFromDay() {
+  state.products.forEach(function(p) {
+    var baseEntrada = Number(p._baseEntrada !== undefined ? p._baseEntrada : p.stockEntrada) || 0;
+    var baseVitrine = Number(p._baseVitrine !== undefined ? p._baseVitrine : p.stockVitrine) || 0;
+    if (p._baseEntrada === undefined) p._baseEntrada = baseEntrada;
+    if (p._baseVitrine === undefined) p._baseVitrine = baseVitrine;
+
+    var totalRep = (Number(p.repT1) || 0) + (Number(p.repT2) || 0) + (Number(p.repT3) || 0);
+    var totalSell = (Number(p.sellT1) || 0) + (Number(p.sellT2) || 0) + (Number(p.sellT3) || 0);
+
+    p.stockEntrada = Math.max(0, baseEntrada - totalRep);
+    p.stockVitrine = Math.max(0, baseVitrine + totalRep - totalSell);
+  });
+}
+
+function calcProductTurn(p, t) {
+  var price = Number(p.price) || 0;
+  var baseVitrine = Number(p._baseVitrine !== undefined ? p._baseVitrine : p.stockVitrine) || 0;
+  var esperadoEntrada = baseVitrine;
+
+  if (t === 2) {
+    var espPosT1 = baseVitrine + (Number(p.repT1) || 0) - (Number(p.sellT1) || 0);
+    esperadoEntrada = (p.outT1 !== "" && p.outT1 !== null) ? Number(p.outT1) : espPosT1;
+  } else if (t === 3) {
+    var espAntesT2 = (p.inT2 !== "" && p.inT2 !== null) ? Number(p.inT2) : (
+      (p.outT1 !== "" && p.outT1 !== null) ? Number(p.outT1) : (baseVitrine + (Number(p.repT1) || 0) - (Number(p.sellT1) || 0))
+    );
+    var espPosT2 = espAntesT2 + (Number(p.repT2) || 0) - (Number(p.sellT2) || 0);
+    esperadoEntrada = (p.outT2 !== "" && p.outT2 !== null) ? Number(p.outT2) : espPosT2;
+  }
+
+  var inKey = "inT" + t;
+  var repKey = "repT" + t;
+  var sellKey = "sellT" + t;
+  var outKey = "outT" + t;
+
+  var hasIn = !p.noCount && p[inKey] !== "" && p[inKey] !== null;
+  var entrada = hasIn ? Number(p[inKey]) : null;
+  var diffIn = hasIn ? (entrada - esperadoEntrada) : 0;
+
+  var baseTurno = hasIn ? entrada : esperadoEntrada;
+  var rep = Number(p[repKey]) || 0;
+  var sell = Number(p[sellKey]) || 0;
+  var esperadoSaida = baseTurno + rep - sell;
+
+  var hasOut = !p.noCount && p[outKey] !== "" && p[outKey] !== null;
+  var saida = hasOut ? Number(p[outKey]) : null;
+  var diffOut = hasOut ? (saida - esperadoSaida) : 0;
+
+  return {
+    esperadoEntrada: esperadoEntrada,
+    hasIn: hasIn,
+    entrada: entrada,
+    diffIn: diffIn,
+    moneyIn: diffIn * price,
+    rep: rep,
+    sell: sell,
+    esperadoSaida: esperadoSaida,
+    hasOut: hasOut,
+    saida: saida,
+    diffOut: diffOut,
+    moneyOut: diffOut * price
+  };
+}
+
+function updateTurnField(id, field, val) {
+  var shiftStatus = state.shiftsState[activeShift] ? state.shiftsState[activeShift].status : "locked";
+  if (shiftStatus === "closed" && (!currentUser || currentUser.role !== "admin")) {
+    alert("Turno fechado: alterações só pelo ADM.");
+    renderAll();
+    return;
+  }
+  if (!isShiftEditable(activeShift)) {
+    alert("Este turno não está aberto.");
+    renderAll();
+    return;
+  }
+  var p = state.products.find(function(item) { return item.id === id; });
+  if (!p) return;
+  if (p.noCount && (field.indexOf("inT") === 0 || field.indexOf("outT") === 0)) return;
+
+  if (field.indexOf("rep") === 0 || field.indexOf("sell") === 0) {
+    p[field] = val === "" ? 0 : Math.max(0, Number(val) || 0);
+  } else {
+    p[field] = val === "" ? "" : Math.max(0, Number(val) || 0);
+  }
+  recalculateStocksFromDay();
+  saveState();
+  renderAll();
+}
+
+function stepTurnField(id, field, delta) {
+  var p = state.products.find(function(item) { return item.id === id; });
+  if (!p) return;
+  var cur = Number(p[field]) || 0;
+  updateTurnField(id, field, Math.max(0, cur + delta));
+}
+
+// ================= RENDERIZACAO =================
+function renderCaixaTurno() {
+  if (!currentUser || currentUser.role !== "caixa") return;
+  var t = activeShift;
+  var editable = isShiftEditable(t);
+  var disAttr = editable ? "" : " disabled";
+
+  document.getElementById("caixaTurnoTitle").textContent = "Conferência — Turno " + t + (editable ? " (Aberto)" : " (Fechado)");
+  document.getElementById("caixaTurnoSub").textContent = editable
+    ? "Use os botões + / - ou digite direto nos campos numéricos."
+    : "Turno bloqueado ou encerrado para lançamento direto.";
+
+  var catBar = document.getElementById("catBar-caixa");
+  var cats = ["Todos"].concat(state.categories);
+  catBar.innerHTML = cats.map(function(catName) {
+    return '<button type="button" class="cat-pill ' + (selectedCat === catName ? 'active' : '') + '" onclick="selectedCat=\'' + catName + '\'; renderAll();">' + catName + '</button>';
+  }).join("") +
+    '<input type="text" class="search-input" placeholder="Buscar produto ou código..." value="' + caixaSearch + '" oninput="caixaSearch=this.value; renderCaixaTurno();">' +
+    '<label class="filter-check"><input type="checkbox" ' + (hideBlockedInShift ? 'checked' : '') + ' onchange="hideBlockedInShift=this.checked; renderCaixaTurno();"> Ocultar bloqueados</label>';
+
+  var tbody = document.getElementById("tbody-caixa");
+  var mobileContainer = document.getElementById("mobile-cards-caixa");
+  var inKey = "inT" + t;
+  var repKey = "repT" + t;
+  var sellKey = "sellT" + t;
+  var outKey = "outT" + t;
+  var q = caixaSearch.trim().toLowerCase();
+
+  var rowsHtml = "";
+  var cardsHtml = "";
+
+  state.products.forEach(function(p) {
+    if (selectedCat !== "Todos" && p.category !== selectedCat) return;
+    if (hideBlockedInShift && p.noCount) return;
+    if (q !== "") {
+      var mName = p.name.toLowerCase().indexOf(q) !== -1;
+      var mCode = p.barcode && String(p.barcode).toLowerCase().indexOf(q) !== -1;
+      if (!mName && !mCode) return;
+    }
+
+    var calc = calcProductTurn(p, t);
+    var countDisabled = (!editable || p.noCount) ? " disabled" : "";
+    var rowClass = p.noCount ? "row-blocked" : "";
+    if (highlightedProdId === p.id) rowClass += " row-scanned";
+
+    var pillIn = '<span style="color:var(--muted); font-size:0.78rem;">Aguardando</span>';
+    if (p.noCount) pillIn = '<span class="status-pill st-lock">Bloqueado</span>';
+    else if (calc.hasIn) {
+      if (calc.diffIn === 0) pillIn = '<span class="status-pill st-ok">OK (0)</span>';
+      else if (calc.diffIn < 0) pillIn = '<span class="status-pill st-falta">Faltou ' + calc.diffIn + '</span>';
+      else pillIn = '<span class="status-pill st-sobra">Sobrou +' + calc.diffIn + '</span>';
+    }
+
+    var pillOut = '<span style="color:var(--muted); font-size:0.78rem;">-</span>';
+    if (p.noCount) pillOut = '<span class="status-pill st-lock">Sem contagem</span>';
+    else if (calc.hasOut) {
+      if (calc.diffOut === 0) pillOut = '<span class="status-pill st-ok">OK (0)</span>';
+      else if (calc.diffOut < 0) { pillOut = '<span class="status-pill st-falta">' + calc.diffOut + ' un</span>'; rowClass += " row-falta"; }
+      else { pillOut = '<span class="status-pill st-sobra">+' + calc.diffOut + ' un</span>'; rowClass += " row-sobra"; }
+    } else if (calc.hasIn && calc.diffIn !== 0) {
+      rowClass += calc.diffIn < 0 ? " row-falta" : " row-sobra";
+    }
+
+    var badgeBlocked = p.noCount ? ' <span class="badge badge-blocked">Bloqueado ADM</span>' : '';
+
+    rowsHtml += '<tr class="' + rowClass.trim() + '">' +
+      '<td style="position:sticky; left:0; z-index:1; background:inherit;"><strong>' + p.name + '</strong>' + badgeBlocked + '</td>' +
+      '<td><small>' + (p.barcode || "-") + '</small></td>' +
+      '<td><small>' + p.category + '</small></td>' +
+      '<td><strong>' + (Number(p.stockEntrada) || 0) + ' un</strong></td>' +
+      '<td><input type="number" inputmode="numeric" min="0" value="' + (p.noCount ? '' : p[inKey]) + '" placeholder="' + (p.noCount ? 'Bloq.' : 'Conf.') + '"' + countDisabled + ' onchange="updateTurnField(' + p.id + ', \'' + inKey + '\', this.value)"></td>' +
+      '<td>' + pillIn + '</td>' +
+      '<td><div class="step-box"><button type="button" class="step-btn"' + disAttr + ' onclick="stepTurnField(' + p.id + ', \'' + repKey + '\', -1)">-</button><input type="number" inputmode="numeric" min="0" value="' + (p[repKey] || '') + '" placeholder="0"' + disAttr + ' onchange="updateTurnField(' + p.id + ', \'' + repKey + '\', this.value)"><button type="button" class="step-btn"' + disAttr + ' onclick="stepTurnField(' + p.id + ', \'' + repKey + '\', 1)">+</button></div></td>' +
+      '<td><div class="step-box"><button type="button" class="step-btn"' + disAttr + ' onclick="stepTurnField(' + p.id + ', \'' + sellKey + '\', -1)">-</button><input id="sell-input-' + p.id + '" type="number" inputmode="numeric" min="0" value="' + (p[sellKey] || '') + '" placeholder="0"' + disAttr + ' onchange="updateTurnField(' + p.id + ', \'' + sellKey + '\', this.value)"><button type="button" class="step-btn"' + disAttr + ' onclick="stepTurnField(' + p.id + ', \'' + sellKey + '\', 1)">+</button></div></td>' +
+      '<td><strong>' + calc.esperadoSaida + '</strong></td>' +
+      '<td><input type="number" inputmode="numeric" min="0" value="' + (p.noCount ? '' : p[outKey]) + '" placeholder="' + (p.noCount ? 'Bloq.' : 'Fechar') + '"' + countDisabled + ' onchange="updateTurnField(' + p.id + ', \'' + outKey + '\', this.value)"></td>' +
+      '<td>' + pillOut + '</td>' +
+    '</tr>';
+
+    cardsHtml += '<div class="prod-mobile-card ' + rowClass.trim() + '">' +
+      '<div class="prod-mobile-top"><strong>' + p.name + badgeBlocked + '</strong>' + pillOut + '</div>' +
+      '<div class="prod-mobile-meta"><span>Cód: ' + (p.barcode || "-") + '</span><span>Setor: ' + p.category + '</span><span>Depósito: <strong>' + (Number(p.stockEntrada) || 0) + '</strong></span><span>Previsto: <strong>' + calc.esperadoSaida + '</strong></span></div>' +
+      '<div class="prod-mobile-grid">' +
+        '<div class="prod-mobile-field"><label>Reposição (+)</label><div class="prod-mobile-controls"><button type="button" class="qty-tap"' + disAttr + ' onclick="stepTurnField(' + p.id + ', \'' + repKey + '\', -1)">-</button><input type="number" inputmode="numeric" min="0" value="' + (p[repKey] || '') + '" placeholder="0"' + disAttr + ' onchange="updateTurnField(' + p.id + ', \'' + repKey + '\', this.value)"><button type="button" class="qty-tap"' + disAttr + ' onclick="stepTurnField(' + p.id + ', \'' + repKey + '\', 1)">+</button></div></div>' +
+        '<div class="prod-mobile-field"><label>Vendas (-)</label><div class="prod-mobile-controls"><button type="button" class="qty-tap"' + disAttr + ' onclick="stepTurnField(' + p.id + ', \'' + sellKey + '\', -1)">-</button><input id="mob-sell-input-' + p.id + '" type="number" inputmode="numeric" min="0" value="' + (p[sellKey] || '') + '" placeholder="0"' + disAttr + ' onchange="updateTurnField(' + p.id + ', \'' + sellKey + '\', this.value)"><button type="button" class="qty-tap"' + disAttr + ' onclick="stepTurnField(' + p.id + ', \'' + sellKey + '\', 1)">+</button></div></div>' +
+        '<div class="prod-mobile-field"><label>Cont. Inicial</label><input type="number" inputmode="numeric" min="0" value="' + (p.noCount ? '' : p[inKey]) + '" placeholder="' + (p.noCount ? 'Bloq.' : 'Conf.') + '"' + countDisabled + ' onchange="updateTurnField(' + p.id + ', \'' + inKey + '\', this.value)"></div>' +
+        '<div class="prod-mobile-field"><label>Cont. Final</label><input type="number" inputmode="numeric" min="0" value="' + (p.noCount ? '' : p[outKey]) + '" placeholder="' + (p.noCount ? 'Bloq.' : 'Fechar') + '"' + countDisabled + ' onchange="updateTurnField(' + p.id + ', \'' + outKey + '\', this.value)"></div>' +
+      '</div>' +
+      '<div class="prod-mobile-footer"><span>Inicial: ' + pillIn + '</span><span>Preço: <strong>' + formatBRL(p.price) + '</strong></span></div>' +
+    '</div>';
+  });
+
+  tbody.innerHTML = rowsHtml;
+  mobileContainer.innerHTML = cardsHtml || '<p style="color:var(--muted); text-align:center;">Nenhum produto encontrado com o filtro atual.</p>';
+}
+
+function renderPlanilhaDiaria() {
+  var tbody = document.getElementById("tbody-diaria");
+  var catBar = document.getElementById("catBar-diaria");
+  if (!tbody || !catBar) return;
+
+  var cats = ["Todos"].concat(state.categories);
+  catBar.innerHTML = cats.map(function(catName) {
+    return '<button type="button" class="cat-pill ' + (diariaCatFilter === catName ? 'active' : '') + '" onclick="diariaCatFilter=\'' + catName + '\'; renderPlanilhaDiaria();">' + catName + '</button>';
+  }).join("") +
+    '<input type="text" class="search-input" placeholder="Buscar na planilha diária..." value="' + diariaSearch + '" oninput="diariaSearch=this.value; renderPlanilhaDiaria();">' +
+    '<label class="filter-check"><input type="checkbox" ' + (diariaHideBlocked ? 'checked' : '') + ' onchange="diariaHideBlocked=this.checked; renderPlanilhaDiaria();"> Ocultar bloqueados</label>';
+
+  var q = diariaSearch.trim().toLowerCase();
+  var html = "";
+  state.products.forEach(function(p) {
+    if (diariaCatFilter !== "Todos" && p.category !== diariaCatFilter) return;
+    if (diariaHideBlocked && p.noCount) return;
+    if (q !== "") {
+      var mName = p.name.toLowerCase().indexOf(q) !== -1;
+      var mCode = p.barcode && String(p.barcode).toLowerCase().indexOf(q) !== -1;
+      if (!mName && !mCode) return;
+    }
+
+    var ent = Number(p.stockEntrada) || 0;
+    var vitInit = Number(p._baseVitrine !== undefined ? p._baseVitrine : p.stockVitrine) || 0;
+    var vitAtual = Number(p.stockVitrine) || 0;
+    var price = Number(p.price) || 0;
+
+    function fmtTurn(t) {
+      if (p.noCount) return 'R:' + (Number(p["repT" + t]) || 0) + ' | V:' + (Number(p["sellT" + t]) || 0);
+      return 'C:' + (p["inT" + t] !== "" ? p["inT" + t] : "-") + ' | R:' + (Number(p["repT" + t]) || 0) + ' | V:' + (Number(p["sellT" + t]) || 0) + ' | F:' + (p["outT" + t] !== "" ? p["outT" + t] : "-");
+    }
+
+    var totUn = (Number(p.sellT1) || 0) + (Number(p.sellT2) || 0) + (Number(p.sellT3) || 0);
+    html += '<tr class="' + (p.noCount ? 'row-blocked' : '') + '">' +
+      '<td><small>' + (p.barcode || "-") + '</small></td>' +
+      '<td><strong>' + p.name + '</strong></td>' +
+      '<td><small>' + p.category + '</small></td>' +
+      '<td>' + formatBRL(price) + '</td>' +
+      '<td><strong>' + ent + ' un</strong></td>' +
+      '<td>' + vitInit + ' un</td>' +
+      '<td><small>' + fmtTurn(1) + '</small></td>' +
+      '<td><small>' + fmtTurn(2) + '</small></td>' +
+      '<td><small>' + fmtTurn(3) + '</small></td>' +
+      '<td><strong>' + vitAtual + ' un</strong></td>' +
+      '<td><strong>' + totUn + ' un</strong></td>' +
+      '<td><strong>' + formatBRL(totUn * price) + '</strong></td>' +
+    '</tr>';
+  });
+  tbody.innerHTML = html;
+}
+
+function renderVendidos() {
+  var tbody = document.getElementById("tbody-vendidos");
+  if (!tbody) return;
+  var totalUn = 0;
+  tbody.innerHTML = state.products.map(function(p) {
+    var v1 = Number(p.sellT1) || 0;
+    var v2 = Number(p.sellT2) || 0;
+    var v3 = Number(p.sellT3) || 0;
+    var totUn = v1 + v2 + v3;
+    totalUn += totUn;
+    return '<tr>' +
+      '<td><strong>' + p.name + '</strong></td>' +
+      '<td>' + p.category + '</td>' +
+      '<td>' + formatBRL(p.price) + '</td>' +
+      '<td>' + v1 + '</td><td>' + v2 + '</td><td>' + v3 + '</td>' +
+      '<td><strong>' + totUn + ' un</strong></td>' +
+      '<td><strong>' + formatBRL(totUn * (Number(p.price) || 0)) + '</strong></td>' +
+    '</tr>';
+  }).join("");
+  document.getElementById("totalUnidadesVendidas").textContent = totalUn + " un";
+}
+
+function getOperatorByShift(t) {
+  if (t === 1) return state.shiftOperators.t1 || "Turno 1";
+  if (t === 2) return state.shiftOperators.t2 || "Turno 2";
+  return state.shiftOperators.t3 || "Turno 3";
+}
+
+function renderDivergencias() {
+  var filterEl = document.getElementById("divTurnoFilter");
+  var container = document.getElementById("alertGridContainer");
+  if (!filterEl || !container) return;
+  var filter = filterEl.value;
+  var cards = "";
+  var count = 0;
+
+  state.products.forEach(function(p) {
+    if (p.noCount) return;
+    [1, 2, 3].forEach(function(t) {
+      if (filter !== "all" && String(t) !== filter) return;
+      var c = calcProductTurn(p, t);
+      var op = getOperatorByShift(t);
+      if (c.hasIn && c.diffIn !== 0) {
+        count++;
+        var isFaltaIn = c.diffIn < 0;
+        cards += '<div class="alert-card ' + (isFaltaIn ? 'alert-falta' : 'alert-sobra') + '"><h4>' + p.name + '</h4><p><strong>Turno ' + t + ' (Inicial)</strong> • ' + op + '</p><p>Esperado: <strong>' + c.esperadoEntrada + '</strong> | Contado: <strong>' + c.entrada + '</strong></p><p>' + (isFaltaIn ? 'FALTA' : 'SOBRA') + ': <strong>' + (c.diffIn > 0 ? '+' + c.diffIn : c.diffIn) + ' un</strong> (' + formatBRL(Math.abs(c.moneyIn)) + ')</p></div>';
+      }
+      if (c.hasOut && c.diffOut !== 0) {
+        count++;
+        var isFaltaOut = c.diffOut < 0;
+        cards += '<div class="alert-card ' + (isFaltaOut ? 'alert-falta' : 'alert-sobra') + '"><h4>' + p.name + '</h4><p><strong>Turno ' + t + ' (Fechamento)</strong> • ' + op + '</p><p>Esperado: <strong>' + c.esperadoSaida + '</strong> | Contado: <strong>' + c.saida + '</strong></p><p>' + (isFaltaOut ? 'FALTA' : 'SOBRA') + ': <strong>' + (c.diffOut > 0 ? '+' + c.diffOut : c.diffOut) + ' un</strong> (' + formatBRL(Math.abs(c.moneyOut)) + ')</p></div>';
+      }
+    });
+  });
+
+  document.getElementById("totalItensDiv").textContent = count + " ocorrência(s)";
+  container.innerHTML = cards || '<p style="color:var(--green-text); font-weight:700;">Nenhuma sobra ou falta registrada até o momento.</p>';
+}
+
+// ================= ACOES ADMIN E EXPORTACAO =================
+function toggleNoCount(id, checked) {
+  var p = state.products.find(function(item) { return item.id === id; });
+  if (p) p.noCount = !!checked;
+  manualSave();
+  renderAll();
+}
+
+function setAllBlockInCategory(blockVal) {
+  var q = (document.getElementById("adminSearchInput").value || "").trim().toLowerCase();
+  var onlyBlocked = document.getElementById("adminOnlyBlocked").checked;
+  state.products.forEach(function(p) {
+    if (onlyBlocked && !p.noCount) return;
+    if (q && p.name.toLowerCase().indexOf(q) === -1 && (!p.barcode || String(p.barcode).toLowerCase().indexOf(q) === -1)) return;
+    p.noCount = !!blockVal;
+  });
+  manualSave();
+  renderAll();
+}
+
+function renderAdminSections() {
+  if (!currentUser || currentUser.role !== "admin") return;
+
+  document.getElementById("catListAdmin").innerHTML = state.categories.map(function(cat) {
+    return '<span style="background:#e2e8f0; padding:6px 12px; border-radius:999px; font-size:0.85rem; display:inline-flex; align-items:center; gap:8px;"><strong>' + cat + '</strong><button type="button" style="background:#dc2626; color:#fff; padding:2px 7px; min-height:24px; font-size:0.75rem; border-radius:6px;" onclick="removeCategory(\'' + cat + '\')">X</button></span>';
+  }).join("");
+
+  document.getElementById("newProdCat").innerHTML = state.categories.map(function(cat) {
+    return '<option value="' + cat + '">' + cat + '</option>';
+  }).join("");
+  populateCompraSelect();
+
+  var grandEntradaUn = 0, grandVitrineUn = 0, totalBloqueados = 0;
+  state.products.forEach(function(gp) {
+    grandEntradaUn += Number(gp.stockEntrada) || 0;
+    grandVitrineUn += Number(gp.stockVitrine) || 0;
+    if (gp.noCount) totalBloqueados++;
+  });
+
+  document.getElementById("adminTotalItensCat").textContent = state.products.length + " itens";
+  document.getElementById("adminTotalBloqueados").textContent = totalBloqueados + " itens";
+  document.getElementById("adminTotalEntradaVitrine").textContent = grandEntradaUn + " / " + grandVitrineUn + " un";
+
+  var q = (document.getElementById("adminSearchInput").value || "").trim().toLowerCase();
+  var onlyBlocked = document.getElementById("adminOnlyBlocked").checked;
+
+  var allCats = state.categories.slice();
+  state.products.forEach(function(item) {
+    if (allCats.indexOf(item.category) === -1) allCats.push(item.category);
+  });
+
+  var catOptionsHtml = allCats.map(function(c) { return '<option value="' + c + '">' + c + '</option>'; }).join("");
+
+  document.getElementById("adminCategoriesProductsContainer").innerHTML = allCats.map(function(catTitle) {
+    var catProds = state.products.filter(function(item) {
+      if (item.category !== catTitle) return false;
+      if (onlyBlocked && !item.noCount) return false;
+      if (q && item.name.toLowerCase().indexOf(q) === -1 && (!item.barcode || String(item.barcode).toLowerCase().indexOf(q) === -1)) return false;
+      return true;
+    });
+
+    var rows = catProds.map(function(p) {
+      var perCatSelect = catOptionsHtml.replace('value="' + p.category + '"', 'value="' + p.category + '" selected');
+      return '<tr class="' + (p.noCount ? 'row-blocked' : '') + '">' +
+        '<td><input type="text" class="wide" value="' + p.name + '" onchange="editProd(' + p.id + ', \'name\', this.value)"></td>' +
+        '<td><input type="text" inputmode="numeric" class="code-inp" value="' + (p.barcode || "") + '" onchange="editProd(' + p.id + ', \'barcode\', this.value)"></td>' +
+        '<td><select class="row-sel" onchange="editProd(' + p.id + ', \'category\', this.value)">' + perCatSelect + '</select></td>' +
+        '<td><input type="number" inputmode="decimal" min="0" value="' + (Number(p.stockEntrada) || 0) + '" onchange="editStockDirect(' + p.id + ', \'stockEntrada\', Number(this.value))"></td>' +
+        '<td><input type="number" inputmode="decimal" min="0" value="' + (Number(p.stockVitrine) || 0) + '" onchange="editStockDirect(' + p.id + ', \'stockVitrine\', Number(this.value))"></td>' +
+        '<td><input type="number" inputmode="decimal" step="0.01" min="0" value="' + (Number(p.price) || 0) + '" onchange="editProd(' + p.id + ', \'price\', Number(this.value))"></td>' +
+        '<td><label style="display:inline-flex; align-items:center; gap:5px; font-size:0.82rem; font-weight:700; cursor:pointer;"><input type="checkbox" ' + (p.noCount ? 'checked' : '') + ' onchange="toggleNoCount(' + p.id + ', this.checked)"> Bloquear</label></td>' +
+        '<td><button type="button" class="btn-danger" onclick="deleteProd(' + p.id + ')">Excluir</button></td>' +
+      '</tr>';
+    }).join("");
+
+    return '<div class="card">' +
+      '<div class="card-header"><h3>Área: ' + catTitle + ' <span style="font-weight:400; color:var(--muted); font-size:0.88rem;">(' + catProds.length + ' itens)</span></h3></div>' +
+      (catProds.length === 0
+        ? '<p style="color:var(--muted); font-size:0.88rem; margin:0;">Nenhum produto nesta área com o filtro atual.</p>'
+        : '<div class="table-responsive"><table><thead><tr><th>Produto</th><th>Código</th><th>Área</th><th>Entrada</th><th>Vitrine</th><th>Preço (R$)</th><th>Contagem</th><th>Ações</th></tr></thead><tbody>' + rows + '</tbody></table></div>') +
+    '</div>';
+  }).join("");
+
+  document.getElementById("tbody-usuarios").innerHTML = state.users.map(function(u) {
+    return '<tr>' +
+      '<td><input type="text" class="wide" value="' + u.name + '" onchange="editUser(' + u.id + ', \'name\', this.value)"></td>' +
+      '<td>' + (u.role === "admin" ? "Administrador (ADM)" : "Turno " + (u.shift || "")) + '</td>' +
+      '<td><input type="text" inputmode="numeric" value="' + u.pin + '" onchange="editUser(' + u.id + ', \'pin\', this.value)"></td>' +
+      '<td>' + (u.id === 1 ? '<small>ADM Geral</small>' : '<button type="button" class="btn-danger" onclick="deleteUser(' + u.id + ')">Remover</button>') + '</td>' +
+    '</tr>';
+  }).join("");
+}
+
+var expandedHistoryIdx = null;
+function toggleHistoryDetails(idx) {
+  expandedHistoryIdx = (expandedHistoryIdx === idx) ? null : idx;
+  renderHistorico();
+}
+
+function renderHistorico() {
+  var container = document.getElementById("historicoContainer");
+  if (!container) return;
+  if (!currentUser || currentUser.role !== "admin") {
+    container.innerHTML = '<p style="color:var(--red-text); font-weight:700;">Acesso restrito ao ADM.</p>';
+    return;
+  }
+  if (!state.history || state.history.length === 0) {
+    container.innerHTML = '<p style="color:var(--muted);">Nenhum fechamento registrado ainda.</p>';
+    return;
+  }
+
+  container.innerHTML = state.history.map(function(h, i) {
+    var isExpanded = expandedHistoryIdx === i;
+    var isTurno = h.type === "turno";
+    var detailsHtml = "";
+    if (isExpanded && Array.isArray(h.items) && h.items.length > 0) {
+      var rows = h.items.filter(function(it) {
+        return (it.totalUn || 0) > 0 || (it.repVal || 0) > 0 || it.diffIn || it.diffOut;
+      }).map(function(it) {
+        return '<tr><td><small>' + (it.barcode || "-") + '</small></td><td><strong>' + it.name + '</strong></td><td>' + (it.sellVal || it.totalUn || 0) + ' un</td><td><strong>' + formatBRL(it.totalVal || 0) + '</strong></td></tr>';
+      }).join("");
+      detailsHtml = '<div style="margin-top:12px; background:#fff; border:1px solid var(--border); border-radius:8px; padding:12px;">' +
+        (rows ? '<div class="table-responsive"><table><thead><tr><th>Código</th><th>Produto</th><th>Vendido</th><th>Total R$</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p style="color:var(--muted); margin:0;">Sem movimentações destacadas neste registro.</p>') +
+      '</div>';
+    }
+
+    return '<div class="card" style="background:#f8fafc; margin-bottom:12px;">' +
+      '<div class="card-header">' +
+        '<div><strong>' + (h.shift || "Dia Completo") + '</strong> • ' + h.date + ' • <strong>' + h.totalUn + ' un</strong> • <strong>' + formatBRL(h.totalFat || 0) + '</strong></div>' +
+        '<div style="display:flex; gap:8px; flex-wrap:wrap;">' +
+          '<button type="button" class="btn-primary" onclick="toggleHistoryDetails(' + i + ')">' + (isExpanded ? 'Ocultar' : 'Detalhes') + '</button>' +
+          '<button type="button" class="btn-danger" onclick="deleteHistory(' + i + ')">Excluir</button>' +
+        '</div>' +
+      '</div>' + detailsHtml +
+    '</div>';
+  }).join("");
+}
+
+function deleteHistory(idx) {
+  if (!currentUser || currentUser.role !== "admin" || !confirm("Excluir este registro?")) return;
+  state.history.splice(idx, 1);
+  if (expandedHistoryIdx === idx) expandedHistoryIdx = null;
+  manualSave();
+  renderHistorico();
+}
+
+function populateCompraSelect(forceId) {
+  var sel = document.getElementById("compraProdSelect");
+  if (!sel) return;
+  var q = (document.getElementById("compraSearchFilter").value || "").trim().toLowerCase();
+  var prevVal = forceId !== undefined ? String(forceId) : sel.value;
+
+  var filtered = state.products.filter(function(p) {
+    if (!q) return true;
+    return String(p.name || "").toLowerCase().indexOf(q) !== -1 || (p.barcode && String(p.barcode).toLowerCase().indexOf(q) !== -1);
+  });
+
+  sel.innerHTML = filtered.map(function(p) {
+    return '<option value="' + p.id + '">' + (p.barcode ? "[" + p.barcode + "] " : "") + p.name + ' (Est: ' + (Number(p.stockEntrada) || 0) + ')</option>';
+  }).join("") || '<option value="">Nenhum produto encontrado</option>';
+
+  if (prevVal) sel.value = prevVal;
+  syncCompraCurrentStock();
+}
+
+function syncCompraCurrentStock() {
+  var sel = document.getElementById("compraProdSelect");
+  var out = document.getElementById("compraEstoqueAtual");
+  if (!sel || !out) return;
+  var found = state.products.find(function(p) { return p.id === Number(sel.value); });
+  out.value = found ? ((Number(found.stockEntrada) || 0) + " un (Vitr: " + (Number(found.stockVitrine) || 0) + ")") : "-";
+}
+
+function lancarCompraEstoque() {
+  var id = Number(document.getElementById("compraProdSelect").value);
+  var qty = Number(document.getElementById("compraQtyInput").value);
+  if (!id || isNaN(qty) || qty < 0) return alert("Informe um produto e quantidade válida.");
+
+  var mode = document.getElementById("compraModeSelect").value;
+  var newPriceRaw = document.getElementById("compraPriceInput").value;
+  var p = state.products.find(function(item) { return item.id === id; });
+  if (!p) return;
+
+  var curEntrada = Number(p.stockEntrada) || 0;
+  var targetEntrada = mode === "add" ? (curEntrada + qty) : qty;
+  var sumRep = (Number(p.repT1) || 0) + (Number(p.repT2) || 0) + (Number(p.repT3) || 0);
+  p._baseEntrada = Math.max(0, targetEntrada + sumRep);
+  if (newPriceRaw !== "" && !isNaN(Number(newPriceRaw)) && Number(newPriceRaw) >= 0) p.price = Number(newPriceRaw);
+
+  document.getElementById("compraQtyInput").value = "";
+  document.getElementById("compraPriceInput").value = "";
+  recalculateStocksFromDay();
+  manualSave();
+  renderAll();
+}
+
+function addCategory() {
+  var name = document.getElementById("newCatName").value.trim();
+  if (!name) return alert("Digite o nome da área.");
+  if (state.categories.indexOf(name) === -1) {
+    state.categories.push(name);
+    manualSave();
+    renderAll();
+  }
+  document.getElementById("newCatName").value = "";
+}
+
+function removeCategory(cat) {
+  if (!confirm("Remover a área '" + cat + "'?")) return;
+  state.categories = state.categories.filter(function(c) { return c !== cat; });
+  manualSave();
+  renderAll();
+}
+
+function addProduct() {
+  var name = document.getElementById("newProdName").value.trim();
+  if (!name) return alert("Digite o nome do produto.");
+  var stockEntrada = Math.max(0, Number(document.getElementById("newProdEntrada").value) || 0);
+  var stockVitrine = Math.max(0, Number(document.getElementById("newProdVitrine").value) || 0);
+  state.products.push({
+    id: Date.now(),
+    name: name,
+    barcode: document.getElementById("newProdBarcode").value.trim(),
+    category: document.getElementById("newProdCat").value || "Geral",
+    price: Math.max(0, Number(document.getElementById("newProdPrice").value) || 0),
+    noCount: false,
+    stockEntrada: stockEntrada,
+    stockVitrine: stockVitrine,
+    _baseEntrada: stockEntrada,
+    _baseVitrine: stockVitrine,
+    inT1: "", repT1: 0, sellT1: 0, outT1: "",
+    inT2: "", repT2: 0, sellT2: 0, outT2: "",
+    inT3: "", repT3: 0, sellT3: 0, outT3: ""
+  });
+  document.getElementById("newProdName").value = "";
+  document.getElementById("newProdBarcode").value = "";
+  document.getElementById("newProdEntrada").value = "0";
+  document.getElementById("newProdVitrine").value = "0";
+  manualSave();
+  renderAll();
+}
+
+function editStockDirect(id, field, val) {
+  var p = state.products.find(function(item) { return item.id === id; });
+  if (!p) return;
+  var cleanVal = Math.max(0, Number(val) || 0);
+  var sumRep = (Number(p.repT1) || 0) + (Number(p.repT2) || 0) + (Number(p.repT3) || 0);
+  var sumSell = (Number(p.sellT1) || 0) + (Number(p.sellT2) || 0) + (Number(p.sellT3) || 0);
+  if (field === "stockEntrada") p._baseEntrada = cleanVal + sumRep;
+  else if (field === "stockVitrine") p._baseVitrine = cleanVal + sumSell - sumRep;
+  recalculateStocksFromDay();
+  manualSave();
+  renderAll();
+}
+
+function editProd(id, field, val) {
+  var p = state.products.find(function(item) { return item.id === id; });
+  if (p) p[field] = val;
+  manualSave();
+  renderAll();
+}
+
+function deleteProd(id) {
+  if (!confirm("Excluir este produto?")) return;
+  state.products = state.products.filter(function(p) { return p.id !== id; });
+  manualSave();
+  renderAll();
+}
+
+function novoDia() {
+  if (!confirm("Arquivar o dia no histórico e zerar as movimentações dos 3 turnos?")) return;
+  var totalFat = 0, totalUn = 0;
+  state.products.forEach(function(p) {
+    var un = (Number(p.sellT1) || 0) + (Number(p.sellT2) || 0) + (Number(p.sellT3) || 0);
+    totalUn += un;
+    totalFat += un * (Number(p.price) || 0);
+  });
+  state.history.unshift({
+    type: "dia",
+    date: nowDateTimeBR(),
+    shift: "Fechamento do Dia (T1/T2/T3)",
+    opT1: state.shiftOperators.t1,
+    opT2: state.shiftOperators.t2,
+    opT3: state.shiftOperators.t3,
+    totalFat: totalFat,
+    totalUn: totalUn
+  });
+  state.products.forEach(function(prod) {
+    var vitFinal = (!prod.noCount && prod.outT3 !== "" && prod.outT3 !== null) ? Number(prod.outT3) : (Number(prod.stockVitrine) || 0);
+    prod.stockVitrine = Math.max(0, vitFinal);
+    prod._baseEntrada = Number(prod.stockEntrada) || 0;
+    prod._baseVitrine = prod.stockVitrine;
+    prod.inT1 = ""; prod.repT1 = 0; prod.sellT1 = 0; prod.outT1 = "";
+    prod.inT2 = ""; prod.repT2 = 0; prod.sellT2 = 0; prod.outT2 = "";
+    prod.inT3 = ""; prod.repT3 = 0; prod.sellT3 = 0; prod.outT3 = "";
+  });
+  state.shiftsState = {
+    1: { status: "open", openedAt: nowDateTimeBR(), closedAt: "" },
+    2: { status: "locked", openedAt: "", closedAt: "" },
+    3: { status: "locked", openedAt: "", closedAt: "" }
+  };
+  manualSave();
+  renderAll();
+}
+
+function exportVendasCSV() {
+  var sep = ";";
+  var lines = [["Codigo", "Produto", "Area", "Estoque Entrada", "Vitrine Atual", "Preco Unitario", "Venda T1", "Venda T2", "Venda T3", "Total Vendido Un", "Total Vendido R$"].join(sep)];
+  state.products.forEach(function(p) {
+    var v1 = Number(p.sellT1) || 0, v2 = Number(p.sellT2) || 0, v3 = Number(p.sellT3) || 0;
+    var totUn = v1 + v2 + v3;
+    var precoNum = Number(p.price) || 0;
+    lines.push([
+      '"' + String(p.barcode || "").replace(/"/g, '""') + '"',
+      '"' + String(p.name || "").replace(/"/g, '""') + '"',
+      '"' + String(p.category || "").replace(/"/g, '""') + '"',
+      String(Number(p.stockEntrada) || 0).replace(".", ","),
+      String(Number(p.stockVitrine) || 0).replace(".", ","),
+      precoNum.toFixed(2).replace(".", ","),
+      v1, v2, v3, totUn,
+      (totUn * precoNum).toFixed(2).replace(".", ",")
+    ].join(sep));
+  });
+  var blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "planilha_diaria_estoque.csv";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function downloadModeloCSV() {
+  if (typeof XLSX !== "undefined") {
+    var wb = XLSX.utils.book_new();
+    var ws = XLSX.utils.aoa_to_sheet([
+      ["Codigo", "Produto", "Area", "Estoque Entrada", "Preco venda"],
+      ["7894900011517", "COCA COLA PET 2 LTS", "Refrigerantes", 24, 16.00]
+    ]);
+    XLSX.utils.book_append_sheet(wb, ws, "Estoque");
+    XLSX.writeFile(wb, "modelo_importacao_estoque.xlsx");
+  }
+}
+
+function downloadModeloCompra() {
+  if (typeof XLSX !== "undefined") {
+    var wb = XLSX.utils.book_new();
+    var ws = XLSX.utils.aoa_to_sheet([
+      ["Codigo", "Produto", "Quantidade Comprada", "Novo Preco (Opcional)"],
+      ["7894900011517", "COCA COLA PET 2 LTS", 24, ""]
+    ]);
+    XLSX.utils.book_append_sheet(wb, ws, "Compra");
+    XLSX.writeFile(wb, "modelo_compra_estoque.xlsx");
+  }
+}
+
+function exportBackupJSON() {
+  var a = document.createElement("a");
+  a.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+  a.download = "backup_estoque_posto.json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function exportHistoricoJSON() {
+  if (!currentUser || currentUser.role !== "admin") return;
+  var a = document.createElement("a");
+  a.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ exportadoEm: nowDateTimeBR(), historico: state.history }, null, 2));
+  a.download = "historico_fechamentos.json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function copiarVendasWhatsApp() {
+  var txt = "*VENDIDOS NO DIA - POSTO PLANALTO*\n\n";
+  state.products.forEach(function(p) {
+    var un = (Number(p.sellT1) || 0) + (Number(p.sellT2) || 0) + (Number(p.sellT3) || 0);
+    if (un > 0) txt += "• " + p.name + ": " + un + " un (" + formatBRL(un * (Number(p.price) || 0)) + ")\n";
+  });
+  navigator.clipboard.writeText(txt).then(function() { alert("Relatório copiado!"); });
+}
+
+function copiarResumoWhatsApp() {
+  var txt = "*SOBRAS E FALTAS - POSTO PLANALTO*\n\n";
+  var tem = false;
+  state.products.forEach(function(p) {
+    if (p.noCount) return;
+    [1, 2, 3].forEach(function(t) {
+      var c = calcProductTurn(p, t);
+      if (c.hasIn && c.diffIn !== 0) { tem = true; txt += "• [T" + t + " Inicial] " + p.name + ": " + (c.diffIn < 0 ? "FALTA" : "SOBRA") + " de " + Math.abs(c.diffIn) + " un\n"; }
+      if (c.hasOut && c.diffOut !== 0) { tem = true; txt += "• [T" + t + " Fechamento] " + p.name + ": " + (c.diffOut < 0 ? "FALTA" : "SOBRA") + " de " + Math.abs(c.diffOut) + " un\n"; }
+    });
+  });
+  if (!tem) txt += "Sem divergências.";
+  navigator.clipboard.writeText(txt).then(function() { alert("Resumo copiado!"); });
+}
+
+function detectColumnMap(headerCols) {
+  var map = { code: -1, name: -1, category: -1, qty: -1, price: -1 };
+  headerCols.forEach(function(raw, i) {
+    var h = normalizeStr(raw);
+    if (!h) return;
+    if ((h.indexOf("cod") !== -1 || h.indexOf("ean") !== -1 || h.indexOf("bar") !== -1) && map.code === -1) map.code = i;
+    else if ((h.indexOf("prod") !== -1 || h.indexOf("nome") !== -1 || h.indexOf("desc") !== -1) && map.name === -1) map.name = i;
+    else if ((h.indexOf("area") !== -1 || h.indexOf("cat") !== -1 || h.indexOf("setor") !== -1) && map.category === -1) map.category = i;
+    else if ((h.indexOf("qtd") !== -1 || h.indexOf("quant") !== -1 || h.indexOf("est") !== -1 || h.indexOf("entr") !== -1) && map.qty === -1) map.qty = i;
+    else if ((h.indexOf("prec") !== -1 || h.indexOf("val") !== -1 || h.indexOf("vend") !== -1) && map.price === -1) map.price = i;
+  });
+  return map;
+}
+
+function processSpreadsheetRows(rowsMatrix) {
+  var updatedCount = 0, createdCount = 0, colMap = null, headerRowIndex = -1;
+  for (var r = 0; r < Math.min(rowsMatrix.length, 15); r++) {
+    var testCols = (rowsMatrix[r] || []).map(function(c) { return String(c || "").trim(); });
+    if (testCols.some(Boolean)) {
+      var m = detectColumnMap(testCols);
+      if (m.name !== -1 || m.code !== -1) { colMap = m; headerRowIndex = r; break; }
+    }
+  }
+  if (!colMap) colMap = { code: 0, name: 1, category: 2, qty: 3, price: 4 };
+
+  var impMode = (document.getElementById("importQtyMode") && document.getElementById("importQtyMode").value) || "set";
+  for (var i = headerRowIndex + 1; i < rowsMatrix.length; i++) {
+    var row = rowsMatrix[i];
+    if (!row || !Array.isArray(row)) continue;
+    var rawName = colMap.name >= 0 ? String(row[colMap.name] || "").trim() : "";
+    var rawCode = colMap.code >= 0 ? String(row[colMap.code] || "").trim() : "";
+    var rawCat = colMap.category >= 0 ? String(row[colMap.category] || "").trim() : "";
+    var rawQty = colMap.qty >= 0 ? String(row[colMap.qty] || "").trim() : "";
+    var rawPrice = colMap.price >= 0 ? String(row[colMap.price] || "").trim() : "";
+    if (!rawName && !rawCode) continue;
+
+    var existing = state.products.find(function(p) {
+      return (rawCode && p.barcode && String(p.barcode).trim().toLowerCase() === rawCode.toLowerCase()) ||
+             (rawName && normalizeStr(p.name) === normalizeStr(rawName));
+    });
+
+    var qtyEntrada = Math.max(0, parsePtNumber(rawQty));
+    var price = Math.max(0, parsePtNumber(rawPrice));
+
+    if (existing) {
+      if (rawCode) existing.barcode = rawCode;
+      if (rawCat) { existing.category = rawCat; if (state.categories.indexOf(rawCat) === -1) state.categories.push(rawCat); }
+      if (rawPrice !== "") existing.price = price;
+      if (rawQty !== "") {
+        var sumRep = (Number(existing.repT1) || 0) + (Number(existing.repT2) || 0) + (Number(existing.repT3) || 0);
+        var finalEnt = impMode === "add" ? ((Number(existing.stockEntrada) || 0) + qtyEntrada) : qtyEntrada;
+        existing._baseEntrada = Math.max(0, finalEnt + sumRep);
+      }
+      updatedCount++;
+    } else {
+      var classified = classifyAndBlockItem(rawName || rawCode);
+      var finalCat = rawCat || classified.category;
+      if (state.categories.indexOf(finalCat) === -1) state.categories.push(finalCat);
+      state.products.push({
+        id: Date.now() + i,
+        name: rawName || ("Produto " + rawCode),
+        barcode: rawCode,
+        category: finalCat,
+        noCount: classified.noCount,
+        stockEntrada: qtyEntrada,
+        stockVitrine: 0,
+        _baseEntrada: qtyEntrada,
+        _baseVitrine: 0,
+        price: price,
+        inT1: "", repT1: 0, sellT1: 0, outT1: "",
+        inT2: "", repT2: 0, sellT2: 0, outT2: "",
+        inT3: "", repT3: 0, sellT3: 0, outT3: ""
+      });
+      createdCount++;
+    }
+  }
+  recalculateStocksFromDay();
+  manualSave();
+  renderAll();
+  alert("Importação concluída: " + updatedCount + " atualizado(s) e " + createdCount + " novo(s).");
+}
+
+function importSpreadsheet(event) {
+  var file = event.target.files[0];
+  if (!file) return;
+  var fileName = String(file.name || "").toLowerCase();
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      if ((fileName.endsWith(".xlsx") || fileName.endsWith(".xls")) && typeof XLSX !== "undefined") {
+        var wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+        processSpreadsheetRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" }));
+      } else {
+        var text = new TextDecoder("utf-8").decode(e.target.result).replace(/^\uFEFF/, "");
+        var sep = text.indexOf(";") !== -1 ? ";" : ",";
+        var rows = text.split(/\r?\n/).filter(function(l) { return l.trim(); }).map(function(l) { return l.split(sep); });
+        processSpreadsheetRows(rows);
+      }
+    } catch (err) {
+      alert("Erro ao ler o arquivo.");
+    } finally {
+      event.target.value = "";
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function addUser() {
+  var name = document.getElementById("newUserName").value.trim();
+  var role = document.getElementById("newUserRole").value;
+  var pin = document.getElementById("newUserPin").value.trim();
+  if (!name || !pin) return alert("Preencha nome e senha.");
+  var shiftNum = role === "caixa" ? (parseInt((name.match(/[123]/) || ["1"])[0], 10)) : null;
+  state.users.push({ id: Date.now(), name: name, role: role, pin: pin, shift: shiftNum });
+  document.getElementById("newUserName").value = "";
+  document.getElementById("newUserPin").value = "";
+  manualSave();
+  renderAll();
+  populateLoginUsers();
+}
+
+function editUser(id, field, val) {
+  var u = state.users.find(function(item) { return item.id === id; });
+  if (u && String(val).trim()) { u[field] = String(val).trim(); manualSave(); populateLoginUsers(); }
+}
+
+function deleteUser(id) {
+  state.users = state.users.filter(function(u) { return u.id !== id; });
+  manualSave();
+  renderAll();
+  populateLoginUsers();
+}
+
+var diariaCatFilter = "Todos";
+var diariaSearch = "";
+var diariaHideBlocked = false;
+
+function renderAll() {
+  recalculateStocksFromDay();
+  renderShiftBanner();
+  renderCaixaTurno();
+  renderPlanilhaDiaria();
+  renderVendidos();
+  renderDivergencias();
+  renderAdminSections();
+  renderHistorico();
+}
+
+populateLoginUsers();
+</script>
+</body>
+</html>
+  { "code": "6
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
