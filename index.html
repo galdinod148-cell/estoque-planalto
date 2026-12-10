@@ -6,6 +6,9 @@
 <title>Controle de Estoque - Posto Planalto (v16)</title>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://gstatic.com. /firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>
   :root {
     --bg: #f1f5f9;
@@ -119,6 +122,121 @@
     .card { border: none; box-shadow: none; padding: 0; }
     .table-responsive { overflow: visible; }
   }
+  /* === VISUALIZAÇÃO COMPACTA CELULAR & COMPUTADOR === */
+.sync-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: bold;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  white-space: nowrap;
+}
+.sync-pill.online {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #86efac;
+}
+
+.mobile-shift-cards { display: none; }
+
+@media (max-width: 820px) {
+  .container { padding: 10px; }
+  header { padding: 10px 12px; }
+  header h1 { font-size: 1.05rem; }
+  .card { padding: 12px; }
+
+  #tab-caixa-turno .table-responsive { display: none; }
+  #tab-caixa-turno .mobile-shift-cards {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .prod-mobile-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .prod-mobile-card.row-falta { background: var(--red-bg); border-color: var(--red-border); }
+  .prod-mobile-card.row-sobra { background: var(--amber-bg); border-color: var(--amber-border); }
+  .prod-mobile-card.row-scanned { outline: 2px solid var(--primary); }
+
+  .prod-mobile-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  .prod-mobile-top strong {
+    font-size: 0.88rem;
+    line-height: 1.2;
+    color: var(--text);
+  }
+  .prod-mobile-meta {
+    font-size: 0.74rem;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .prod-mobile-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    margin-bottom: 8px;
+    text-align: center;
+  }
+  .stat-mini {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 4px;
+  }
+  .stat-mini span { display: block; font-size: 0.65rem; color: var(--muted); }
+  .stat-mini strong { font-size: 0.82rem; color: var(--text); }
+
+  .prod-mobile-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .prod-mobile-field label {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: bold;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+  .prod-mobile-field input {
+    width: 100%;
+    height: 34px;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.9rem;
+    font-weight: bold;
+    text-align: center;
+    background: #fff;
+  }
+}
+
+@media (min-width: 821px) {
+  #tab-caixa-turno table th,
+  #tab-caixa-turno table td {
+    padding: 6px 5px;
+    font-size: 0.83rem;
+  }
+  #tab-caixa-turno tbody tr:hover {
+    background-color: #f1f5f9;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -217,6 +335,8 @@
     <h1>Estoque Conveniência & Posto</h1>
     <div class="user-badge">
       <span id="saveToast" class="save-toast hidden">Salvo com sucesso!</span>
+      <span id="cloudStatusBadge" class="sync-pill">Conectando Nuvem...</span>
+
       <button type="button" class="btn-primary" onclick="abrirScanner('shift')">Ler Código (Câmera)</button>
       <button type="button" class="btn-success" onclick="manualSave()">Salvar Dados</button>
       <button type="button" class="btn-outline" onclick="window.print()">Imprimir Tela</button>
@@ -275,6 +395,8 @@
             <tbody id="tbody-caixa"></tbody>
           </table>
         </div>
+      <div id="mobileShiftCards" class="mobile-shift-cards"></div>
+  
       </div>
     </div>
 
@@ -4255,6 +4377,159 @@ if (document.readyState === "loading") {
 } else {
   initLoginAndApp();
 }
+  // =========================================================
+// SINCRONIZAÇÃO EM TEMPO REAL - FIREBASE REALTIME DATABASE
+// =========================================================
+const firebaseConfig = {
+  apiKey: "AIzaSyCBT_SCyqIAnOQH7PhKmqssihlgo3zoCDc",
+  authDomain: "controle-de-estoque-e2e6b.firebaseapp.com",
+  databaseURL: "https://controle-de-estoque-e2e6b-default-rtdb.firebaseio.com",
+  projectId: "controle-de-estoque-e2e6b",
+  storageBucket: "controle-de-estoque-e2e6b.firebasestorage.app",
+  messagingSenderId: "850584937428",
+  appId: "1:850584937428:web:acaa03efdc0fb611a66c41",
+  measurementId: "G-2Z82XC1PK9"
+};
+
+let rtdb = null;
+let isApplyingRemoteUpdate = false;
+const RTDB_NODE = "posto_planalto/estado_estoque";
+
+function atualizarBadgeNuvem(online, texto) {
+  const badge = document.getElementById("cloudStatusBadge");
+  if (!badge) return;
+  badge.textContent = texto;
+  badge.classList.toggle("online", online);
+}
+
+function inicializarFirebaseRTDB() {
+  try {
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    rtdb = firebase.database();
+
+    rtdb.ref(".info/connected").on("value", (snap) => {
+      if (snap.val() === true) {
+        atualizarBadgeNuvem(true, "Nuvem Online • 9 Aparelhos");
+      } else {
+        atualizarBadgeNuvem(false, "Offline (Salvo no Aparelho)");
+      }
+    });
+
+    rtdb.ref(RTDB_NODE).on("value", (snapshot) => {
+      const data = snapshot.val();
+      if (!data || !data.payload) return;
+
+      const storageKey = Object.keys(localStorage).find(k => k.includes("estoque") || k.includes("planalto"));
+      if (storageKey && localStorage.getItem(storageKey) === data.payload) return;
+
+      isApplyingRemoteUpdate = true;
+      try {
+        if (storageKey) {
+          localStorage.setItem(storageKey, data.payload);
+        }
+        if (typeof loadState === "function") loadState();
+        if (typeof renderAll === "function") renderAll();
+        if (typeof renderCaixaTurno === "function") renderCaixaTurno();
+        atualizarBadgeNuvem(true, "Sincronizado • " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }));
+      } finally {
+        isApplyingRemoteUpdate = false;
+      }
+    });
+  } catch (err) {
+    console.error("Erro Firebase:", err);
+    atualizarBadgeNuvem(false, "Erro na Nuvem (Modo Local)");
+  }
+}
+
+const _origSetItem = localStorage.setItem.bind(localStorage);
+localStorage.setItem = function(key, value) {
+  _origSetItem(key, value);
+  if (isApplyingRemoteUpdate || !rtdb) return;
+  if (key.includes("estoque") || key.includes("planalto")) {
+    rtdb.ref(RTDB_NODE).set({
+      payload: value,
+      updatedAt: Date.now()
+    }).catch((e) => {
+      console.warn("Aguardando conexão para sincronizar:", e.message);
+    });
+  }
+};
+
+// =========================================================
+// CARTÕES COMPACTOS NO CELULAR (ESPELHO DA TABELA DO TURNO)
+// =========================================================
+function sincronizarCartoesMobileComTabela() {
+  const tbody = document.getElementById("tbody-caixa");
+  const mobileContainer = document.getElementById("mobileShiftCards");
+  if (!tbody || !mobileContainer) return;
+
+  const linhas = tbody.querySelectorAll("tr");
+  if (!linhas.length) {
+    mobileContainer.innerHTML = "";
+    return;
+  }
+
+  let html = "";
+  linhas.forEach((tr) => {
+    const tds = tr.querySelectorAll("td");
+    if (tds.length < 11) return;
+
+    const nome = tds[0].innerText.trim();
+    const codigo = tds[1].innerText.trim();
+    const setor = tds[2].innerText.trim();
+    const deposito = tds[3].innerText.trim();
+    const contInicialHTML = tds[4].innerHTML;
+    const statusInicial = tds[5].innerText.trim();
+    const reposicaoHTML = tds[6].innerHTML;
+    const vendasHTML = tds[7].innerHTML;
+    const previsto = tds[8].innerText.trim();
+    const contFinalHTML = tds[9].innerHTML;
+    const diferenca = tds[10].innerText.trim();
+
+    html += `
+      <div class="prod-mobile-card ${tr.className || ""}">
+        <div class="prod-mobile-top">
+          <strong>${nome}</strong>
+          <span class="status-pill">${diferenca || statusInicial}</span>
+        </div>
+        <div class="prod-mobile-meta">
+          <span>Cód: <b>${codigo}</b></span>
+          <span>• ${setor}</span>
+        </div>
+        <div class="prod-mobile-stats">
+          <div class="stat-mini"><span>Depósito</span><strong>${deposito}</strong></div>
+          <div class="stat-mini"><span>Previsto</span><strong>${previsto}</strong></div>
+          <div class="stat-mini"><span>Status</span><strong>${statusInicial}</strong></div>
+        </div>
+        <div class="prod-mobile-grid">
+          <div class="prod-mobile-field"><label>Cont. Inicial</label>${contInicialHTML}</div>
+          <div class="prod-mobile-field"><label>Reposição</label>${reposicaoHTML}</div>
+          <div class="prod-mobile-field"><label>Vendas</label>${vendasHTML}</div>
+          <div class="prod-mobile-field"><label>Cont. Final</label>${contFinalHTML}</div>
+        </div>
+      </div>
+    `;
+  });
+
+  mobileContainer.innerHTML = html;
+}
+
+const _tbodyCaixa = document.getElementById("tbody-caixa");
+if (_tbodyCaixa) {
+  new MutationObserver(sincronizarCartoesMobileComTabela).observe(_tbodyCaixa, {
+    childList: true,
+    subtree: true
+  });
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", inicializarFirebaseRTDB);
+} else {
+  inicializarFirebaseRTDB();
+}
+
 </script>
 </body>
 </html>
