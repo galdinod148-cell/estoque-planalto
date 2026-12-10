@@ -236,6 +236,243 @@
     background-color: #f1f5f9;
   }
 }
+/* =========================================================
+   TEMA LUXO: PRETO FOSCO & DOURADO (POSTO PLANALTO)
+   ========================================================= */
+:root {
+  --bg: #0b0c10;
+  --card: #14161c;
+  --primary: #d4af37;
+  --primary-hover: #b89426;
+  --text: #f3f4f6;
+  --muted: #9ca3af;
+  --border: #2a2e39;
+  --red-bg: rgba(220, 38, 38, 0.16);
+  --red-border: #ef4444;
+  --red-text: #fca5a5;
+  --amber-bg: rgba(212, 175, 55, 0.16);
+  --amber-border: #d4af37;
+  --amber-text: #fde68a;
+  --green-bg: rgba(22, 163, 74, 0.16);
+  --green-border: #22c55e;
+  --green-text: #86efac;
+  --gray-bg: #1c1f26;
+  --gray-text: #9ca3af;
+}
+
+body {
+  background: var(--bg) !important;
+  color: var(--text) !important;
+}
+
+header {
+  background: #111318 !important;
+  border-bottom: 1px solid #d4af37 !important;
+}
+
+header h1 {
+  color: #f5d061 !important;
+  letter-spacing: 0.4px;
+}
+
+.login-wrapper,
+.card,
+.scanner-box {
+  background: var(--card) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+}
+
+.login-wrapper h2,
+.card-header h3 {
+  color: #f5d061 !important;
+}
+
+/* Botões Preto & Dourado */
+.btn-primary {
+  background: linear-gradient(135deg, #e5c158 0%, #c59b27 100%) !important;
+  color: #0b0c10 !important;
+  font-weight: 800 !important;
+  border: 1px solid #f5d061 !important;
+}
+.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #f3d270 0%, #d4af37 100%) !important;
+}
+
+.btn-outline {
+  background: #181b22 !important;
+  border: 1px solid #3f4452 !important;
+  color: #e5e7eb !important;
+}
+.btn-outline:hover:not(:disabled) {
+  border-color: #d4af37 !important;
+  color: #f5d061 !important;
+}
+
+/* Abas de navegação e categorias */
+.nav-tab {
+  background: #14161c !important;
+  border: 1px solid #2a2e39 !important;
+  color: #9ca3af !important;
+}
+.nav-tab.active,
+.cat-pill.active {
+  background: linear-gradient(135deg, #e5c158 0%, #c59b27 100%) !important;
+  color: #0b0c10 !important;
+  border-color: #f5d061 !important;
+  font-weight: 800 !important;
+}
+.cat-pill {
+  background: #1c1f26 !important;
+  color: #d1d5db !important;
+  border: 1px solid #2a2e39 !important;
+}
+
+/* Banner de turno e caixas de totais */
+.shift-banner {
+  background: linear-gradient(90deg, #16181f 0%, #1f1b10 100%) !important;
+  border: 1px solid #6b5618 !important;
+}
+.total-box,
+.stat-mini {
+  background: #181b22 !important;
+  border: 1px solid #2e3340 !important;
+}
+.total-box strong,
+.stat-mini strong {
+  color: #f5d061 !important;
+}
+
+/* Inputs e selects escuros */
+input,
+select,
+.search-input,
+.filter-check {
+  background: #0f1116 !important;
+  color: #f9fafb !important;
+  border: 1px solid #373c49 !important;
+}
+input:focus,
+select:focus {
+  border-color: #d4af37 !important;
+  outline: none !important;
+}
+table input[type="number"]:disabled {
+  background: #1a1d24 !important;
+  color: #6b7280 !important;
+}
+
+/* Tabelas e cartões mobile escuros */
+th {
+  background: #181b22 !important;
+  color: #d4af37 !important;
+  border-bottom: 1px solid #373c49 !important;
+}
+td {
+  border-bottom: 1px solid #232732 !important;
+}
+tbody tr {
+  background-color: #14161c !important;
+}
+#tab-caixa-turno tbody tr:hover {
+  background-color: #1d2029 !important;
+}
+tr.row-blocked {
+  background-color: #0f1115 !important;
+  opacity: 0.65 !important;
+}
+tr.row-falta,
+.prod-mobile-card.row-falta {
+  background-color: var(--red-bg) !important;
+}
+tr.row-sobra,
+.prod-mobile-card.row-sobra {
+  background-color: var(--amber-bg) !important;
+}
+.prod-mobile-card {
+  background: #14161c !important;
+  border: 1px solid #2e3340 !important;
+}
+
+/* =========================================================
+   ESTILO DA ABA DE ORDENAÇÃO (ARRASTAR E SOLTAR)
+   ========================================================= */
+.order-list-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+.order-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #181b22;
+  border: 1px solid #2e3340;
+  border-radius: 8px;
+  padding: 10px 12px;
+  cursor: grab;
+  user-select: none;
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+.order-item-row:hover {
+  border-color: #d4af37;
+}
+.order-item-row.dragging {
+  opacity: 0.45;
+  border: 2px dashed #d4af37;
+  background: #221e12;
+}
+.order-item-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.drag-handle {
+  font-size: 1.2rem;
+  color: #d4af37;
+  cursor: grab;
+  padding: 2px 6px;
+}
+.order-pos-badge {
+  background: #272213;
+  color: #f5d061;
+  border: 1px solid #6b5618;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 0.78rem;
+  font-weight: bold;
+  min-width: 34px;
+  text-align: center;
+}
+.order-item-info strong {
+  display: block;
+  font-size: 0.9rem;
+  color: #f3f4f6;
+}
+.order-item-info small {
+  color: #9ca3af;
+  font-size: 0.76rem;
+}
+.order-item-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.btn-move-order {
+  background: #0f1116;
+  border: 1px solid #3f4452;
+  color: #f5d061;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+.btn-move-order:hover {
+  border-color: #d4af37;
+  background: #221e12;
+}
 
 </style>
 </head>
@@ -4605,6 +4842,232 @@ document.addEventListener("click", function (event) {
   }
 }, true);
  
+
+  // =========================================================
+// ABA EXCLUSIVA: ORDENAR PRODUTOS (ARRASTAR & SOLTAR)
+// =========================================================
+let ordemPersonalizadaSalva = [];
+let itemArrastadoIndex = null;
+
+function carregarOrdemPersonalizada() {
+  try {
+    const raw = localStorage.getItem("posto_planalto_custom_order");
+    ordemPersonalizadaSalva = raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    ordemPersonalizadaSalva = [];
+  }
+}
+
+// Reordena a lista principal de produtos do sistema conforme a ordem salva
+function aplicarOrdemPersonalizadaNosProdutos() {
+  carregarOrdemPersonalizada();
+  if (!ordemPersonalizadaSalva.length) return;
+
+  // Tenta localizar o array de produtos no estado global do sistema
+  let listaProdutos = null;
+  if (typeof state !== "undefined" && Array.isArray(state.products)) {
+    listaProdutos = state.products;
+  } else if (typeof products !== "undefined" && Array.isArray(products)) {
+    listaProdutos = products;
+  }
+
+  if (!listaProdutos || !listaProdutos.length) return;
+
+  const mapaPosicao = new Map();
+  ordemPersonalizadaSalva.forEach((codigo, idx) => {
+    mapaPosicao.set(String(codigo).trim(), idx);
+  });
+
+  listaProdutos.sort((a, b) => {
+    const codA = String(a.code || a.codigo || a.id || "").trim();
+    const codB = String(b.code || b.codigo || b.id || "").trim();
+    const posA = mapaPosicao.has(codA) ? mapaPosicao.get(codA) : 999999;
+    const posB = mapaPosicao.has(codB) ? mapaPosicao.get(codB) : 999999;
+    return posA - posB;
+  });
+}
+
+// Cria o botão da aba "Ordenar Produtos" e a tela correspondente
+function injetarAbaOrdenacao() {
+  const navTabs = document.getElementById("mainNavTabs");
+  const container = document.querySelector("#appScreen .container");
+  if (!navTabs || !container) return;
+
+  // Evita duplicar se já existir
+  if (!document.getElementById("btnTabOrdenar")) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "btnTabOrdenar";
+    btn.className = "nav-tab";
+    btn.textContent = "⇅ Ordenar Produtos";
+    btn.onclick = function () {
+      document.querySelectorAll(".nav-tab").forEach((t) => t.classList.remove("active"));
+      document.querySelectorAll(".tab-content").forEach((c) => c.classList.add("hidden"));
+      btn.classList.add("active");
+      const tabDiv = document.getElementById("tab-ordenar-produtos");
+      if (tabDiv) tabDiv.classList.remove("hidden");
+      renderizarListaOrdenacao();
+    };
+    navTabs.appendChild(btn);
+  }
+
+  if (!document.getElementById("tab-ordenar-produtos")) {
+    const tabDiv = document.createElement("div");
+    tabDiv.id = "tab-ordenar-produtos";
+    tabDiv.className = "tab-content hidden";
+    tabDiv.innerHTML = `
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3>Ordenar Exibição dos Produtos (Arraste ou use ↑ / ↓)</h3>
+            <small style="color:var(--muted);">Arraste os itens para definir a ordem exata da vitrine/prateleira. Essa ordem vale para o turno, planilha e celular.</small>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <select id="filtroAreaOrdenacao" onchange="renderizarListaOrdenacao()" style="padding:8px; border-radius:6px;">
+              <option value="ALL">Todas as Áreas / Categorias</option>
+            </select>
+            <button type="button" class="btn-primary" onclick="salvarNovaOrdemProdutos()">💾 Salvar Nova Ordem</button>
+          </div>
+        </div>
+        <div id="orderListContainer" class="order-list-container"></div>
+      </div>
+    `;
+    container.appendChild(tabDiv);
+  }
+}
+
+function obterListaProdutosAtual() {
+  if (typeof state !== "undefined" && Array.isArray(state.products)) return state.products;
+  if (typeof products !== "undefined" && Array.isArray(products)) return products;
+  return [];
+}
+
+function renderizarListaOrdenacao() {
+  const listEl = document.getElementById("orderListContainer");
+  const selectArea = document.getElementById("filtroAreaOrdenacao");
+  if (!listEl) return;
+
+  const lista = obterListaProdutosAtual();
+  if (!lista.length) {
+    listEl.innerHTML = `<p style="color:var(--muted);">Nenhum produto carregado.</p>`;
+    return;
+  }
+
+  // Preenche o filtro de áreas automaticamente
+  if (selectArea && selectArea.options.length <= 1) {
+    const areas = [...new Set(lista.map((p) => p.category || p.area || "Geral"))];
+    areas.forEach((area) => {
+      const opt = document.createElement("option");
+      opt.value = area;
+      opt.textContent = area;
+      selectArea.appendChild(opt);
+    });
+  }
+
+  const areaSelecionada = selectArea ? selectArea.value : "ALL";
+  let html = "";
+
+  lista.forEach((prod, indexReal) => {
+    const area = prod.category || prod.area || "Geral";
+    if (areaSelecionada !== "ALL" && area !== areaSelecionada) return;
+
+    const codigo = prod.code || prod.codigo || "";
+    const nome = prod.name || prod.nome || "Sem nome";
+
+    html += `
+      <div class="order-item-row" draggable="true" data-index="${indexReal}"
+           ondragstart="onDragStartOrdem(event, ${indexReal})"
+           ondragover="onDragOverOrdem(event)"
+           ondrop="onDropOrdem(event, ${indexReal})"
+           ondragend="onDragEndOrdem(event)">
+        <div class="order-item-left">
+          <span class="drag-handle" title="Arrastar">☰</span>
+          <span class="order-pos-badge">#${indexReal + 1}</span>
+          <div class="order-item-info">
+            <strong>${nome}</strong>
+            <small>Cód: ${codigo} • Área: ${area}</small>
+          </div>
+        </div>
+        <div class="order-item-actions">
+          <button type="button" class="btn-move-order" title="Subir" onclick="moverProdutoPosicao(${indexReal}, -1)">↑</button>
+          <button type="button" class="btn-move-order" title="Descer" onclick="moverProdutoPosicao(${indexReal}, 1)">↓</button>
+        </div>
+      </div>
+    `;
+  });
+
+  listEl.innerHTML = html;
+}
+
+function onDragStartOrdem(event, index) {
+  itemArrastadoIndex = index;
+  event.currentTarget.classList.add("dragging");
+  event.dataTransfer.effectAllowed = "move";
+}
+
+function onDragOverOrdem(event) {
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "move";
+}
+
+function onDropOrdem(event, targetIndex) {
+  event.preventDefault();
+  if (itemArrastadoIndex === null || itemArrastadoIndex === targetIndex) return;
+
+  const lista = obterListaProdutosAtual();
+  const [itemMovido] = lista.splice(itemArrastadoIndex, 1);
+  lista.splice(targetIndex, 0, itemMovido);
+
+  itemArrastadoIndex = null;
+  renderizarListaOrdenacao();
+}
+
+function onDragEndOrdem(event) {
+  event.currentTarget.classList.remove("dragging");
+  itemArrastadoIndex = null;
+}
+
+function moverProdutoPosicao(indexAtual, direcao) {
+  const lista = obterListaProdutosAtual();
+  const novoIndex = indexAtual + direcao;
+  if (novoIndex < 0 || novoIndex >= lista.length) return;
+
+  const temp = lista[indexAtual];
+  lista[indexAtual] = lista[novoIndex];
+  lista[novoIndex] = temp;
+
+  renderizarListaOrdenacao();
+}
+
+function salvarNovaOrdemProdutos() {
+  const lista = obterListaProdutosAtual();
+  const codigosOrdenados = lista.map((p) => String(p.code || p.codigo || p.id || "").trim());
+
+  // Salva no localStorage (o interceptador do Firebase envia automaticamente para os 9 aparelhos)
+  localStorage.setItem("posto_planalto_custom_order", JSON.stringify(codigosOrdenados));
+
+  if (typeof manualSave === "function") manualSave();
+  if (typeof renderAll === "function") renderAll();
+  if (typeof renderCaixaTurno === "function") renderCaixaTurno();
+
+  alert("✅ Ordem dos produtos salva e aplicada em todas as telas!");
+}
+
+// Inicializa a aba e aplica a ordem salva ao carregar e sempre que trocar de aba
+const _navObserver = new MutationObserver(() => {
+  injetarAbaOrdenacao();
+  aplicarOrdemPersonalizadaNosProdutos();
+});
+
+const _mainTabsEl = document.getElementById("mainNavTabs");
+if (_mainTabsEl) {
+  _navObserver.observe(_mainTabsEl, { childList: true });
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  aplicarOrdemPersonalizadaNosProdutos();
+  setTimeout(injetarAbaOrdenacao, 500);
+});
 
 </script>
 </body>
