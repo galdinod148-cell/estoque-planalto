@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Controle de Estoque - Posto Planalto</title>
+<title>Controle de Estoque - Posto Planalto (v16)</title>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
@@ -27,265 +27,60 @@
     --gray-bg: #f1f5f9;
     --gray-text: #475569;
   }
-  * { box-sizing: border-box; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.4; }
-  .container { max-width: 1360px; margin: 0 auto; padding: 14px; }
-
-  header {
-    background: var(--card);
-    border-bottom: 1px solid var(--border);
-    padding: 12px 18px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    position: sticky;
-    top: 0;
-    z-index: 30;
-  }
-  header h1 { margin: 0; font-size: 1.15rem; color: var(--primary); }
-  .header-sub { font-size: 0.78rem; color: var(--muted); }
-  .user-badge { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; flex-wrap: wrap; }
-  .badge { padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 0.76rem; white-space: nowrap; }
+  * { box-sizing: border-box; font-family: Arial, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  .container { max-width: 1340px; margin: 0 auto; padding: 16px; }
+  header { background: var(--card); border-bottom: 1px solid var(--border); padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  header h1 { margin: 0; font-size: 1.2rem; color: var(--primary); }
+  .user-badge { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; flex-wrap: wrap; }
+  .badge { padding: 4px 10px; border-radius: 999px; font-weight: bold; font-size: 0.78rem; }
   .badge-admin { background: #dbeafe; color: #1e40af; }
   .badge-caixa { background: #e0f2fe; color: #0369a1; }
   .badge-open { background: #dcfce7; color: #166534; }
   .badge-closed { background: #fee2e2; color: #991b1b; }
   .badge-blocked { background: #e2e8f0; color: #334155; }
-
-  button, .btn-label {
-    cursor: pointer;
-    border: none;
-    border-radius: 8px;
-    padding: 9px 13px;
-    font-weight: 700;
-    font-size: 0.86rem;
-    min-height: 40px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    transition: background-color 0.15s ease, opacity 0.15s ease;
-  }
+  button { cursor: pointer; border: none; border-radius: 6px; padding: 9px 14px; font-weight: bold; font-size: 0.88rem; }
   button:disabled { opacity: 0.45; cursor: not-allowed; }
   .btn-primary { background: var(--primary); color: #fff; }
   .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
   .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
-  .btn-outline:hover:not(:disabled) { background: #f8fafc; }
   .btn-danger { background: #dc2626; color: #fff; }
   .btn-success { background: #16a34a; color: #fff; }
   .btn-warning { background: #d97706; color: #fff; }
 
-  .login-wrapper {
-    max-width: 420px;
-    margin: 32px auto;
-    background: var(--card);
-    padding: 24px;
-    border-radius: 14px;
-    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
-    border: 1px solid var(--border);
-  }
-  .login-wrapper h2 { margin: 0 0 6px 0; color: var(--primary); text-align: center; }
+  .login-wrapper { max-width: 420px; margin: 40px auto; background: var(--card); padding: 28px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); border: 1px solid var(--border); }
+  .login-wrapper h2 { margin-top: 0; color: var(--primary); text-align: center; }
   .form-group { margin-bottom: 14px; }
-  .form-group label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 5px; }
-  .form-group input, .form-group select {
-    width: 100%;
-    padding: 10px 12px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    font-size: 1rem;
-    background: #fff;
-    color: var(--text);
-    min-height: 42px;
-  }
+  .form-group label { display: block; font-size: 0.88rem; font-weight: bold; margin-bottom: 5px; }
+  .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 1rem; background: #fff; color: #000; }
 
-  .shift-banner {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    background: #eff6ff;
-    border: 1px solid #bfdbfe;
-    border-radius: 12px;
-    padding: 14px 16px;
-    margin-bottom: 14px;
-  }
-  .shift-status-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 0.84rem; }
+  .shift-banner { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 14px 18px; margin-bottom: 16px; }
+  .shift-status-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 0.85rem; }
 
-  .nav-tabs { display: flex; gap: 8px; margin: 14px 0; flex-wrap: wrap; }
-  .nav-tab { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 10px 15px; border-radius: 10px; }
+  .nav-tabs { display: flex; gap: 8px; margin: 16px 0; flex-wrap: wrap; }
+  .nav-tab { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 10px 16px; border-radius: 8px; }
   .nav-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
   .cat-bar { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
-  .cat-pill { background: #e2e8f0; color: #334155; padding: 7px 13px; border-radius: 999px; font-size: 0.84rem; min-height: 36px; }
+  .cat-pill { background: #e2e8f0; color: #334155; padding: 6px 14px; border-radius: 999px; font-size: 0.85rem; }
   .cat-pill.active { background: #0f172a; color: #fff; }
-  .search-input { padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; min-width: 210px; background: #fff; min-height: 40px; }
-  .filter-check {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.84rem;
-    font-weight: 700;
-    color: var(--text);
-    cursor: pointer;
-    padding: 8px 12px;
-    background: #fff;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    min-height: 40px;
-  }
+  .search-input { padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.9rem; min-width: 220px; background: #fff; }
+  .filter-check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: bold; color: var(--text); cursor: pointer; padding: 6px 10px; background: #fff; border: 1px solid var(--border); border-radius: 6px; }
 
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; margin-bottom: 18px; }
   .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
   .card-header h3 { margin: 0; font-size: 1.05rem; }
-
-  .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-  th, td { padding: 9px 7px; text-align: left; border-bottom: 1px solid var(--border); }
-  th { background: #f8fafc; font-weight: 700; color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
-  table input[type="number"], table input[type="text"], table select.row-sel {
-    padding: 7px 8px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    font-size: 0.92rem;
-    background: #fff;
-    color: var(--text);
-    min-height: 38px;
-  }
-  table input[type="number"] { width: 78px; }
+  .table-responsive { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+  th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background: #f8fafc; font-weight: bold; color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
+  table input[type="number"], table input[type="text"], table select.row-sel { padding: 6px; border: 1px solid var(--border); border-radius: 5px; font-size: 0.85rem; background: #fff; color: #0f172a; }
+  table input[type="number"] { width: 74px; }
   table input[type="number"]:disabled { background: #e2e8f0; color: #64748b; cursor: not-allowed; }
-  table input[type="text"].wide { width: 185px; }
-  table input[type="text"].code-inp { width: 112px; }
+  table input[type="text"].wide { width: 175px; }
+  table input[type="text"].code-inp { width: 105px; }
 
-  .step-box { display: inline-flex; align-items: center; gap: 4px; }
-  .step-btn {
-    width: 30px;
-    height: 34px;
-    min-height: 34px;
-    padding: 0;
-    border-radius: 6px;
-    background: #e2e8f0;
-    color: var(--text);
-    font-size: 1rem;
-  }
-
-  /* Cartoes compactos e sem cortes no telemovel */
-  .mobile-shift-cards { display: none; }
-  .prod-mobile-card {
-    background: #ffffff;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 12px;
-    margin-bottom: 10px;
-    width: 100%;
-    max-width: 100%;
-    overflow: hidden;
-  }
-  .prod-mobile-card.row-falta { background: var(--red-bg); border-color: var(--red-border); }
-  .prod-mobile-card.row-sobra { background: var(--amber-bg); border-color: var(--amber-border); }
-  .prod-mobile-card.row-scanned { outline: 2px solid var(--primary); }
-  .prod-mobile-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 8px;
-    margin-bottom: 4px;
-  }
-  .prod-mobile-top strong {
-    font-size: 0.96rem;
-    line-height: 1.25;
-    min-width: 0;
-    word-break: break-word;
-  }
-  .prod-mobile-meta {
-    font-size: 0.78rem;
-    color: var(--muted);
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 10px;
-    margin-bottom: 8px;
-  }
-  .prod-mobile-stats {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
-    margin-bottom: 10px;
-  }
-  .stat-mini {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 6px 8px;
-    min-width: 0;
-  }
-  .stat-mini span {
-    display: block;
-    color: var(--muted);
-    font-size: 0.68rem;
-  }
-  .stat-mini strong {
-    font-size: 0.86rem;
-    color: var(--text);
-  }
-  .prod-mobile-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .prod-mobile-field { min-width: 0; }
-  .prod-mobile-field label {
-    display: block;
-    font-size: 0.74rem;
-    font-weight: 700;
-    color: var(--muted);
-    margin-bottom: 4px;
-  }
-  .prod-mobile-controls {
-    display: grid;
-    grid-template-columns: 34px minmax(0, 1fr) 34px;
-    align-items: center;
-    gap: 4px;
-    width: 100%;
-  }
-  .prod-mobile-controls input,
-  .prod-mobile-field > input {
-    width: 100%;
-    min-width: 0;
-    height: 38px;
-    min-height: 38px;
-    padding: 6px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    font-size: 0.92rem;
-    text-align: center;
-    background: #fff;
-    color: var(--text);
-  }
-  .qty-tap {
-    width: 34px;
-    min-width: 34px;
-    height: 38px;
-    min-height: 38px;
-    padding: 0;
-    border-radius: 8px;
-    background: #e2e8f0;
-    color: var(--text);
-    font-size: 1rem;
-  }
-  .prod-mobile-footer {
-    margin-top: 8px;
-    padding-top: 8px;
-    border-top: 1px solid #e2e8f0;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.8rem;
-  }
-
-  .status-pill { display: inline-block; padding: 4px 8px; border-radius: 6px; font-weight: 700; font-size: 0.76rem; white-space: nowrap; }
+  .status-pill { display: inline-block; padding: 4px 8px; border-radius: 6px; font-weight: bold; font-size: 0.76rem; }
   .st-ok { background: var(--green-bg); color: var(--green-text); border: 1px solid var(--green-border); }
   .st-falta { background: var(--red-bg); color: var(--red-text); border: 1px solid var(--red-border); }
   .st-sobra { background: var(--amber-bg); color: var(--amber-text); border: 1px solid var(--amber-border); }
@@ -298,33 +93,25 @@
   tr.row-scanned { outline: 2px solid var(--primary); background-color: #eff6ff; }
 
   .alert-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
-  .alert-card { padding: 14px; border-radius: 10px; border-left: 5px solid; }
+  .alert-card { padding: 14px; border-radius: 8px; border-left: 5px solid; }
   .alert-falta { background: var(--red-bg); border-color: #dc2626; color: var(--red-text); }
   .alert-sobra { background: var(--amber-bg); border-color: #d97706; color: var(--amber-text); }
   .alert-card h4 { margin: 0 0 6px 0; font-size: 1rem; }
   .alert-card p { margin: 3px 0; font-size: 0.86rem; }
 
-  .summary-totals { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
-  .total-box { flex: 1; min-width: 170px; padding: 14px; border-radius: 10px; border: 1px solid var(--border); background: #f8fafc; }
+  .summary-totals { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+  .total-box { flex: 1; min-width: 180px; padding: 14px; border-radius: 8px; border: 1px solid var(--border); background: #f8fafc; }
   .total-box span { font-size: 0.8rem; color: var(--muted); display: block; }
-  .total-box strong { font-size: 1.2rem; }
+  .total-box strong { font-size: 1.25rem; }
   .form-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
   .form-row .form-group { margin-bottom: 0; flex: 1; min-width: 140px; }
-  .save-toast { background: #16a34a; color: #fff; padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; }
+  .save-toast { background: #16a34a; color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 0.82rem; font-weight: bold; }
   .hidden { display: none !important; }
 
   .scanner-modal { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.75); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 16px; }
-  .scanner-box { background: var(--card); border-radius: 14px; padding: 18px; width: 100%; max-width: 440px; box-shadow: 0 12px 28px rgba(0,0,0,0.28); }
+  .scanner-box { background: var(--card); border-radius: 12px; padding: 18px; width: 100%; max-width: 440px; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
   .scanner-box h3 { margin: 0 0 8px 0; color: var(--primary); }
-  #qrReaderBox { width: 100%; min-height: 240px; border-radius: 10px; overflow: hidden; background: #0f172a; margin-bottom: 12px; }
-
-  @media (max-width: 820px) {
-    .container { padding: 10px; }
-    .desktop-shift-table { display: none; }
-    .mobile-shift-cards { display: block; }
-    .search-input { width: 100%; min-width: 0; }
-    .nav-tab { flex: 1 1 calc(50% - 6px); font-size: 0.82rem; padding: 10px; }
-  }
+  #qrReaderBox { width: 100%; min-height: 250px; border-radius: 8px; overflow: hidden; background: #0f172a; margin-bottom: 12px; }
 
   @media print {
     header, .shift-banner, .nav-tabs, .cat-bar, .no-print, button, .scanner-modal { display: none !important; }
@@ -336,20 +123,21 @@
 </head>
 <body>
 
+
 <div id="openShiftModal" class="scanner-modal hidden">
   <div class="scanner-box">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
       <h3 id="openShiftModalTitle">Abrir Turno</h3>
       <button type="button" class="btn-outline" onclick="fecharModalAbrirTurno()">Fechar</button>
     </div>
-    <p id="openShiftModalDesc" style="font-size:0.86rem; color:var(--muted); margin:0 0 12px 0;">
+    <p id="openShiftModalDesc" style="font-size:0.85rem; color:var(--muted); margin:0 0 12px 0;">
       Digite a senha do turno correspondente ou a senha do ADM para abrir o turno.
     </p>
     <div class="form-group" style="margin-bottom:10px;">
       <label for="openShiftPinInput">Senha</label>
-      <input type="password" inputmode="numeric" id="openShiftPinInput" placeholder="Digite a senha" onkeydown="if(event.key==='Enter'){confirmarAbrirTurnoComSenha();}">
+      <input type="password" id="openShiftPinInput" placeholder="Digite a senha" onkeydown="if(event.key==='Enter'){confirmarAbrirTurnoComSenha();}">
     </div>
-    <p id="openShiftError" style="color:#dc2626; font-size:0.84rem; font-weight:700; margin:0 0 10px 0;"></p>
+    <p id="openShiftError" style="color:#dc2626; font-size:0.84rem; font-weight:bold; margin:0 0 10px 0;"></p>
     <div style="display:flex; gap:8px; justify-content:flex-end;">
       <button type="button" class="btn-outline" onclick="fecharModalAbrirTurno()">Cancelar</button>
       <button type="button" class="btn-primary" onclick="confirmarAbrirTurnoComSenha()">Confirmar Abertura</button>
@@ -363,15 +151,15 @@
       <h3 id="scannerTitle">Leitor de Código (Câmera)</h3>
       <button type="button" class="btn-outline" onclick="fecharScanner()">Fechar</button>
     </div>
-    <p id="scannerHint" style="font-size:0.84rem; color:var(--muted); margin:0 0 10px 0;">Aponte a câmera para o código de barras ou QR Code do produto.</p>
+    <p id="scannerHint" style="font-size:0.84rem; color:var(--muted); margin:0 0 10px 0;">Aponte a câmera do celular para o código de barras ou QR Code do produto.</p>
     <div id="qrReaderBox"></div>
-    <p id="scannerStatus" style="font-size:0.84rem; font-weight:700; color:var(--primary); margin:0; min-height:20px;"></p>
+    <p id="scannerStatus" style="font-size:0.84rem; font-weight:bold; color:var(--primary); margin:0; min-height:20px;"></p>
   </div>
 </div>
 
 <div id="loginScreen" class="login-wrapper">
   <h2>Controle de Estoque</h2>
-  <p style="text-align:center; color:var(--muted); font-size:0.9rem; margin-bottom:20px;">Empresa 10 • Posto Planalto</p>
+  <p style="text-align:center; color:var(--muted); font-size:0.9rem; margin-bottom:20px;">Empresa: 10 - POSTO PLANALTO (v25)</p>
 
   <div class="form-group">
     <label for="loginUserSelect">Selecione o Acesso</label>
@@ -394,34 +182,31 @@
 
   <div class="form-group">
     <label for="loginPinInput">Senha de Acesso</label>
-    <input type="password" inputmode="numeric" id="loginPinInput" placeholder="Digite sua senha" onkeydown="if(event.key==='Enter'){fazerLogin();}">
+    <input type="password" id="loginPinInput" placeholder="Digite sua senha" onkeydown="if(event.key==='Enter'){fazerLogin();}">
   </div>
 
-  <button type="button" class="btn-primary" style="width:100%; padding:13px; font-size:1rem;" >Entrar no Sistema</button>
-  <p id="loginError" style="color:#dc2626; font-size:0.88rem; text-align:center; font-weight:700; margin-top:12px;"></p>
+  <button type="button" class="btn-primary" style="width:100%; padding:12px; font-size:1rem;" onclick="fazerLogin()">Entrar no Sistema</button>
+  <p id="loginError" style="color:#dc2626; font-size:0.88rem; text-align:center; font-weight:bold; margin-top:12px;"></p>
 </div>
 
 <div id="appScreen" class="hidden">
   <header>
-    <div>
-      <h1>Estoque Posto Planalto</h1>
-      <div class="header-sub">Empresa 10 • Conveniência & Pista</div>
-    </div>
+    <h1>Estoque Conveniência & Posto</h1>
     <div class="user-badge">
       <span id="saveToast" class="save-toast hidden">Salvo com sucesso!</span>
-      <button type="button" class="btn-primary" onclick="abrirScanner('shift')">Câmera</button>
-      <button type="button" class="btn-success" onclick="manualSave()">Salvar</button>
-      <button type="button" class="btn-outline" onclick="window.print()">Imprimir</button>
-      <span id="currentUserName" style="font-weight:700;"></span>
+      <button type="button" class="btn-primary" onclick="abrirScanner('shift')">Ler Código (Câmera)</button>
+      <button type="button" class="btn-success" onclick="manualSave()">Salvar Dados</button>
+      <button type="button" class="btn-outline" onclick="window.print()">Imprimir Tela</button>
+      <span id="currentUserName" style="font-weight:bold;"></span>
       <span id="currentUserRoleBadge" class="badge"></span>
-      <button type="button" class="btn-outline" onclick="fazerLogout()">Sair</button>
+      <button type="button" class="btn-outline" onclick="fazerLogout()">Sair / Trocar Usuário</button>
     </div>
   </header>
 
   <div class="container">
     <div class="shift-banner" id="shiftControlBanner">
       <div>
-        <div style="font-weight:700; font-size:0.95rem;" id="shiftBannerTitle">Controle de Abertura e Fechamento de Turno</div>
+        <div style="font-weight:bold; font-size:0.95rem;" id="shiftBannerTitle">Controle de Abertura e Fechamento de Turno</div>
         <div class="shift-status-row" id="shiftStatusBadges" style="margin-top:6px;"></div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;" id="shiftActionButtons"></div>
@@ -438,17 +223,16 @@
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn-primary" onclick="abrirScanner('shift')">Ler Código na Câmera</button>
-            <label class="btn-outline btn-label">
-              Importar Planilha
+            <label class="btn-outline" style="cursor:pointer; display:inline-flex; align-items:center;">
+              Importar Planilha Diária
               <input type="file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importSpreadsheet(event)">
             </label>
-            <button type="button" class="btn-outline" onclick="exportVendasCSV()">Exportar CSV</button>
-            <button type="button" class="btn-success" onclick="manualSave()">Salvar</button>
+            <button type="button" class="btn-outline" onclick="exportVendasCSV()">Exportar Planilha (CSV)</button>
+            <button type="button" class="btn-success" onclick="manualSave()">Salvar Lançamentos</button>
           </div>
         </div>
         <div class="cat-bar" id="catBar-caixa"></div>
-
-        <div class="table-responsive desktop-shift-table">
+        <div class="table-responsive">
           <table>
             <thead>
               <tr>
@@ -468,8 +252,6 @@
             <tbody id="tbody-caixa"></tbody>
           </table>
         </div>
-
-        <div id="mobile-cards-caixa" class="mobile-shift-cards"></div>
       </div>
     </div>
 
@@ -478,15 +260,15 @@
         <div class="card-header">
           <div>
             <h3>Planilha Diária Única (Turno 1 → Turno 2 → Turno 3)</h3>
-            <small style="color:var(--muted);" id="planilhaDiariaSub">Mesma planilha diária compartilhada entre todos os turnos. O fechamento de um turno alimenta o saldo do próximo.</small>
+            <small style="color:var(--muted);" id="planilhaDiariaSub">Mesma planilha diária compartilhada entre todos os turnos. O fechamento de um turno alimenta automaticamente o saldo inicial do próximo.</small>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <label class="btn-outline btn-label">
+            <label class="btn-outline" style="cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
               Anexar Planilha (.xlsx / .csv)
               <input type="file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importSpreadsheet(event)">
             </label>
-            <button type="button" class="btn-primary" onclick="exportVendasCSV()">Exportar (.csv)</button>
-            <button type="button" class="btn-success" onclick="manualSave()">Salvar</button>
+            <button type="button" class="btn-primary" onclick="exportVendasCSV()">Exportar Planilha Diária (.csv)</button>
+            <button type="button" class="btn-success" onclick="manualSave()">Salvar Planilha</button>
           </div>
         </div>
         <div class="cat-bar" id="catBar-diaria"></div>
@@ -500,9 +282,9 @@
                 <th>Preço Unit.</th>
                 <th>Estoque Entrada</th>
                 <th>Vitrine Inicial</th>
-                <th>T1 (C / R / V / F)</th>
-                <th>T2 (C / R / V / F)</th>
-                <th>T3 (C / R / V / F)</th>
+                <th>T1 (Conf / Rep / Venda / Fech)</th>
+                <th>T2 (Conf / Rep / Venda / Fech)</th>
+                <th>T3 (Conf / Rep / Venda / Fech)</th>
                 <th>Vitrine Atual</th>
                 <th>Vendido Dia (Un)</th>
                 <th>Vendido Dia (R$)</th>
@@ -519,8 +301,8 @@
         <div class="card-header">
           <h3>Produtos Vendidos no Dia (Totais)</h3>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn-outline" onclick="exportVendasCSV()">Exportar (.csv)</button>
-            <button type="button" class="btn-primary" onclick="copiarVendasWhatsApp()">Copiar WhatsApp</button>
+            <button type="button" class="btn-outline" onclick="exportVendasCSV()">Exportar Planilha (.csv)</button>
+            <button type="button" class="btn-primary" onclick="copiarVendasWhatsApp()">Copiar Vendas p/ WhatsApp</button>
           </div>
         </div>
         <div class="summary-totals">
@@ -528,6 +310,7 @@
             <span>Total de Unidades Vendidas</span>
             <strong id="totalUnidadesVendidas">0 un</strong>
           </div>
+
         </div>
         <div class="table-responsive">
           <table>
@@ -554,13 +337,13 @@
         <div class="card-header">
           <h3>Sobras e Faltas em Destaque</h3>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <select id="divTurnoFilter" onchange="renderDivergencias()" style="padding:8px; border-radius:8px; border:1px solid var(--border); min-height:40px;">
+            <select id="divTurnoFilter" onchange="renderDivergencias()" style="padding:8px; border-radius:6px; border:1px solid var(--border);">
               <option value="all">Todos os Turnos (T1, T2 e T3)</option>
               <option value="1">Apenas Turno 1</option>
               <option value="2">Apenas Turno 2</option>
               <option value="3">Apenas Turno 3</option>
             </select>
-            <button type="button" class="btn-primary" onclick="copiarResumoWhatsApp()">Copiar WhatsApp</button>
+            <button type="button" class="btn-primary" onclick="copiarResumoWhatsApp()">Copiar Resumo p/ WhatsApp</button>
           </div>
         </div>
         <div class="summary-totals">
@@ -576,8 +359,8 @@
     <div id="tab-historico" class="tab-content hidden">
       <div class="card">
         <div class="card-header">
-          <h3>Histórico de Fechamentos de Turnos e Dias</h3>
-          <button type="button" class="btn-outline" onclick="exportHistoricoJSON()">Baixar (.json)</button>
+          <h3>Histórico de Fechamentos de Turnos e Dias (Data & Turno)</h3>
+          <button type="button" class="btn-outline" onclick="exportHistoricoJSON()">Baixar Registro (.json)</button>
         </div>
         <div id="historicoContainer"></div>
       </div>
@@ -585,6 +368,7 @@
 
     <div id="tab-produtos" class="tab-content hidden">
       <div class="summary-totals">
+
         <div class="total-box">
           <span>Total de Itens Catalogados</span>
           <strong id="adminTotalItensCat">0 itens</strong>
@@ -603,247 +387,12 @@
         <div class="card-header">
           <div>
             <h3>Lançar Compra no Estoque (Sem Mexer na Vitrine)</h3>
-            <small style="color:var(--muted);">Atualiza apenas o Estoque de Entrada / Depósito sem alterar a Vitrine nem os lançamentos dos turnos.</small>
+            <small style="color:var(--muted);">Ideal para quem cuida de compras: atualiza apenas o Estoque de Entrada / Depósito sem alterar a Vitrine nem os lançamentos dos turnos.</small>
           </div>
           <button type="button" class="btn-primary" onclick="abrirScanner('compraProd')">Ler Código na Câmera</button>
         </div>
         <div class="form-row">
           <div class="form-group" style="flex:2; min-width:220px;">
             <label>Buscar / Selecionar Produto</label>
-            <input type="text" id="compraSearchFilter" placeholder="Digite nome ou código..." oninput="populateCompraSelect()" style="margin-bottom:6px;">
+            <input type="text" id="compraSearchFilter" placeholder="Digite nome ou código para filtrar..." oninput="populateCompraSelect()" style="margin-bottom:6px;">
             <select id="compraProdSelect" onchange="syncCompraCurrentStock()"></select>
-          </div>
-          <div class="form-group" style="max-width:160px;">
-            <label>Estoque Atual</label>
-            <input type="text" id="compraEstoqueAtual" readonly style="background:#f1f5f9; font-weight:700;">
-          </div>
-          <div class="form-group" style="max-width:170px;">
-            <label>Tipo de Lançamento</label>
-            <select id="compraModeSelect">
-              <option value="add">Somar Compra (+Qtd)</option>
-              <option value="set">Definir Novo Saldo (=Qtd)</option>
-            </select>
-          </div>
-          <div class="form-group" style="max-width:150px;">
-            <label>Quantidade</label>
-            <input type="number" inputmode="decimal" id="compraQtyInput" step="any" min="0" placeholder="Ex: 24">
-          </div>
-          <div class="form-group" style="max-width:160px;">
-            <label>Novo Preço (Opcional)</label>
-            <input type="number" inputmode="decimal" id="compraPriceInput" step="0.01" min="0" placeholder="Manter atual">
-          </div>
-          <button type="button" class="btn-success" onclick="lancarCompraEstoque()">Atualizar Estoque</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <h3>Planilha Excel / CSV & Backup</h3>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn-success" onclick="manualSave()">Salvar Tudo</button>
-            <button type="button" class="btn-primary" onclick="exportVendasCSV()">Exportar CSV</button>
-            <button type="button" class="btn-outline" onclick="downloadModeloCSV()">Modelo Estoque</button>
-            <button type="button" class="btn-outline" onclick="downloadModeloCompra()">Modelo Compra</button>
-            <button type="button" class="btn-outline" onclick="exportBackupJSON()">Backup (.json)</button>
-            <button type="button" class="btn-warning" onclick="novoDia()">Iniciar Novo Dia</button>
-          </div>
-        </div>
-        <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
-          <select id="importQtyMode" style="padding:8px 10px; border:1px solid var(--border); border-radius:8px; font-size:0.88rem; background:#fff; min-height:40px;">
-            <option value="add">Somar quantidade ao Estoque (+Qtd)</option>
-            <option value="set" selected>Definir Estoque com a planilha (=Qtd)</option>
-          </select>
-          <input type="file" id="csvFileInput" accept=".xlsx,.xls,.csv" onchange="importSpreadsheet(event)">
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <h3>Gerenciar Áreas / Categorias</h3>
-        </div>
-        <div class="form-row" style="margin-bottom:14px;">
-          <div class="form-group" style="max-width:320px;">
-            <label>Nova Área / Categoria</label>
-            <input type="text" id="newCatName" placeholder="Ex: Conveniência Secos, Pista">
-          </div>
-          <button type="button" class="btn-primary" onclick="addCategory()">Adicionar Área</button>
-        </div>
-        <div id="catListAdmin" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <h3>Cadastrar Novo Produto</h3>
-          <button type="button" class="btn-primary" onclick="abrirScanner('newProd')">Ler Código na Câmera</button>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>Nome do Produto</label>
-            <input type="text" id="newProdName" placeholder="Ex: Coca-Cola 2L">
-          </div>
-          <div class="form-group">
-            <label>Código de Barras</label>
-            <input type="text" inputmode="numeric" id="newProdBarcode" placeholder="Ex: 7894900011517">
-          </div>
-          <div class="form-group">
-            <label>Área / Categoria</label>
-            <select id="newProdCat"></select>
-          </div>
-          <div class="form-group">
-            <label>Qtd. Estoque de Entrada</label>
-            <input type="number" inputmode="decimal" id="newProdEntrada" min="0" value="0">
-          </div>
-          <div class="form-group">
-            <label>Qtd. Inicial Vitrine</label>
-            <input type="number" inputmode="decimal" id="newProdVitrine" min="0" value="0">
-          </div>
-          <div class="form-group">
-            <label>Preço Unitário (R$)</label>
-            <input type="number" inputmode="decimal" id="newProdPrice" step="0.01" min="0" value="0.00">
-          </div>
-          <button type="button" class="btn-primary" onclick="addProduct()">Adicionar Produto</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <h3>Buscar Produto no Estoque & Filtrar Bloqueios</h3>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <input type="text" class="search-input" id="adminSearchInput" placeholder="Digite o nome ou código..." oninput="renderAdminSections()">
-            <label class="filter-check"><input type="checkbox" id="adminOnlyBlocked" onchange="renderAdminSections()"> Apenas bloqueados</label>
-            <button type="button" class="btn-outline" onclick="setAllBlockInCategory(true)">Bloquear Filtrados</button>
-            <button type="button" class="btn-outline" onclick="setAllBlockInCategory(false)">Liberar Filtrados</button>
-            <button type="button" class="btn-primary" onclick="abrirScanner('adminSearch')">Ler Código na Câmera</button>
-          </div>
-        </div>
-      </div>
-
-      <div id="adminCategoriesProductsContainer"></div>
-    </div>
-
-    <div id="tab-usuarios" class="tab-content hidden">
-      <div class="card">
-        <div class="card-header">
-          <h3>Cadastrar / Editar Acesso</h3>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>Nome do Acesso</label>
-            <input type="text" id="newUserName" placeholder="Ex: Turno 1">
-          </div>
-          <div class="form-group">
-            <label>Perfil</label>
-            <select id="newUserRole">
-              <option value="caixa">Turno</option>
-              <option value="admin">Administrador (ADM)</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Senha de Acesso</label>
-            <input type="text" inputmode="numeric" id="newUserPin" placeholder="Ex: 2222">
-          </div>
-          <button type="button" class="btn-primary" onclick="addUser()">Salvar Acesso</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <h3>Acessos Cadastrados (ADM e Turnos 1, 2 e 3)</h3>
-        </div>
-        <div class="table-responsive">
-          <table>
-            <thead>
-              <tr>
-                <th>Nome</th>
-                <th>Perfil</th>
-                <th>Senha</th>
-                <th>Ações</th>
-              </tr>
-            </thead>
-            <tbody id="tbody-usuarios"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<script>
-// ================= DADOS E CONFIGURACAO =================
-var STORAGE_KEY = "posto_estoque_v17_planalto";
-
-var RAW_ITEMS = [
-  { "code": "1", "name": "ETANOL", "price": 4.29, "stockEntrada": 20729.81, "stockVitrine": 0.0 },
-  { "code": "3", "name": "GASOLINA COMUM", "price": 6.69, "stockEntrada": 11150.94, "stockVitrine": 0.0 },
-  { "code": "4", "name": "DIESEL B S10", "price": 6.39, "stockEntrada": 147.04, "stockVitrine": 0.0 },
-  { "code": "5", "name": "DIESEL COMUM S500", "price": 7.39, "stockEntrada": 173.38, "stockVitrine": 0.0 },
-  { "code": "32", "name": "ARLA 32 20 LTS", "price": 106.0, "stockEntrada": 9.0, "stockVitrine": 0.0 },
-  { "code": "33", "name": "AGUA MINERAL PURISSIMA CGAS 500ML", "price": 3.5, "stockEntrada": 35.0, "stockVitrine": 0.0 },
-  { "code": "105", "name": "CERV ORIGINAL ANTARCTICA LT 269ML", "price": 5.0, "stockEntrada": 13.0, "stockVitrine": 0.0 },
-  { "code": "111", "name": "DORITOS NACHO 32GR", "price": 6.0, "stockEntrada": 4.0, "stockVitrine": 0.0 },
-  { "code": "159", "name": "SUCO KAPO LARANJA 200ML", "price": 4.0, "stockEntrada": 11.0, "stockVitrine": 0.0 },
-  { "code": "354", "name": "CEBOLITOS 60G", "price": 6.0, "stockEntrada": 4.0, "stockVitrine": 0.0 },
-  { "code": "361", "name": "TRIDENT MORANGO", "price": 3.0, "stockEntrada": 3.0, "stockVitrine": 0.0 },
-  { "code": "577", "name": "SUCO KAPO UVA GERARD 200 ML", "price": 4.99, "stockEntrada": 1.0, "stockVitrine": 0.0 },
-  { "code": "743", "name": "AGUA MINERAL PURISSIMA S GAS 1,5LT", "price": 6.0, "stockEntrada": 20.0, "stockVitrine": 0.0 },
-  { "code": "944", "name": "CIGARRO LUCKY STRIKE FRESH WILD 20UN", "price": 17.0, "stockEntrada": 44.0, "stockVitrine": 0.0 },
-  { "code": "1287", "name": "SUCO DEL VALLE 290ML LTA PESSEGO", "price": 6.0, "stockEntrada": 3.0, "stockVitrine": 0.0 },
-  { "code": "1383", "name": "TRIDENT TUTII FRUTTI", "price": 3.0, "stockEntrada": 1.0, "stockVitrine": 0.0 },
-  { "code": "1399", "name": "TRIDENT HORTELA 8,5G", "price": 3.0, "stockEntrada": 18.0, "stockVitrine": 0.0 },
-  { "code": "1400", "name": "TRIDENT MELANCIA 8,5G", "price": 3.0, "stockEntrada": 16.0, "stockVitrine": 0.0 },
-  { "code": "1401", "name": "TRIDENT MENTA VERDE 8,5G", "price": 3.0, "stockEntrada": 18.0, "stockVitrine": 0.0 },
-  { "code": "1404", "name": "GATORADE MORANGO 500ML", "price": 8.0, "stockEntrada": 1.0, "stockVitrine": 0.0 },
-  { "code": "1434", "name": "ISQUEIRO BIC MINI", "price": 8.0, "stockEntrada": 7.0, "stockVitrine": 0.0 },
-  { "code": "1477", "name": "AGUA MINERAL PURISSIMA S GAS 497ML", "price": 3.0, "stockEntrada": 102.0, "stockVitrine": 0.0 },
-  { "code": "1480", "name": "GATORADE  UVA 500ML", "price": 8.0, "stockEntrada": 2.0, "stockVitrine": 0.0 },
-  { "code": "1555", "name": "SUCO KAPO MARACUJA 200ML", "price": 4.0, "stockEntrada": 1.0, "stockVitrine": 0.0 },
-  { "code": "1750", "name": "STP ENGINE FLUSH 500ML", "price": 48.0, "stockEntrada": 5.0, "stockVitrine": 0.0 },
-  { "code": "1758", "name": "ISQUEIRO BIC MAX LONGO UN", "price": 10.0, "stockEntrada": 74.0, "stockVitrine": 0.0 },
-  { "code": "1865", "name": "ACHOC TODDYNHO TRADICIONAL 200ML", "price": 4.0, "stockEntrada": 20.0, "stockVitrine": 0.0 },
-  { "code": "1911", "name": "POWERADE 500ML MOUNTAIN BLAST", "price": 6.0, "stockEntrada": 13.0, "stockVitrine": 0.0 },
-  { "code": "1946", "name": "POWERADE   UVA   500ML", "price": 8.0, "stockEntrada": 5.0, "stockVitrine": 0.0 },
-  { "code": "1959", "name": "CERV SKOL LATA 269 ML", "price": 5.0, "stockEntrada": 66.0, "stockVitrine": 0.0 },
-  { "code": "2076", "name": "SUCO DEL VALLE 290ML LTA MARACUJA", "price": 6.0, "stockEntrada": 2.0, "stockVitrine": 0.0 },
-  { "code": "2188", "name": "REF FANTA LARANJA PET 2L", "price": 12.0, "stockEntrada": 14.0, "stockVitrine": 0.0 },
-  { "code": "2223", "name": "FILTRO G 9892 F COMB.", "price": 30.0, "stockEntrada": 3.0, "stockVitrine": 0.0 },
-  { "code": "2282", "name": "GATORADE 500ML SABORES", "price": 8.0, "stockEntrada": 6.0, "stockVitrine": 0.0 },
-  { "code": "2312", "name": "CHEETOS ONDA REQUEIJAO 40 G", "price": 6.0, "stockEntrada": 7.0, "stockVitrine": 0.0 },
-  { "code": "2435", "name": "FLUIDO FREIO 200ML DOT 3 LUBRAX", "price": 20.0, "stockEntrada": 65.0, "stockVitrine": 0.0 },
-  { "code": "2619", "name": "GUARANA ANTARCTICA ZERO PET 2LT", "price": 12.0, "stockEntrada": 4.0, "stockVitrine": 0.0 },
-  { "code": "2709", "name": "TORCIDA PIMENTA MEXICANA 60G", "price": 5.0, "stockEntrada": 2.0, "stockVitrine": 0.0 },
-  { "code": "2811", "name": "TOP TURBO 15W40 1 L CI-4 LUBRAX", "price": 53.0, "stockEntrada": 53.0, "stockVitrine": 0.0 },
-  { "code": "2960", "name": "CERV HEINEKEN LN 330ML", "price": 10.0, "stockEntrada": 25.0, "stockVitrine": 0.0 },
-  { "code": "3120", "name": "BACONZITOS 42GR", "price": 6.0, "stockEntrada": 1.0, "stockVitrine": 0.0 },
-  { "code": "3440", "name": "SUCO KAPO MORANGO 200ML", "price": 3.5, "stockEntrada": 8.0, "stockVitrine": 0.0 },
-  { "code": "3457", "name": "LUCKY STRIKE MINT BOX", "price": 16.5, "stockEntrada": 88.0, "stockVitrine": 0.0 },
-  { "code": "3507", "name": "AUT-238 FUEL INJECTOR CARROS 185ML", "price": 36.0, "stockEntrada": 15.0, "stockVitrine": 0.0 },
-  { "code": "3762", "name": "ENERG MONSTER ENERGY 473 ML", "price": 12.0, "stockEntrada": 34.0, "stockVitrine": 0.0 },
-  { "code": "3863", "name": "RUFFLES ORIGINAL 100G", "price": 13.0, "stockEntrada": 5.0, "stockVitrine": 0.0 },
-  { "code": "3895", "name": "CERV BRAHMA CHOPP LATA 269 ML", "price": 5.0, "stockEntrada": 31.0, "stockVitrine": 0.0 },
-  { "code": "3917", "name": "SILICONE BISNAGA 250G", "price": 10.0, "stockEntrada": 10.0, "stockVitrine": 0.0 },
-  { "code": "3958", "name": "BOMBONA 5 LTS TRANSP COMBUSTIVEL", "price": 22.0, "stockEntrada": 64.0, "stockVitrine": 0.0 },
-  { "code": "4077", "name": "FILTRO WEGA WOE-680 - AMAROK", "price": 40.0, "stockEntrada": 3.0, "stockVitrine": 0.0 },
-  { "code": "4502", "name": "DESENGRIPANTE ORBI WITE LUB", "price": 15.0, "stockEntrada": 24.0, "stockVitrine": 0.0 },
-  { "code": "4532", "name": "CORREIA IND B 73", "price": 18.14, "stockEntrada": 1.0, "stockVitrine": 0.0 },
-  { "code": "5006", "name": "COCA COLA PET 2 LTS", "price": 16.0, "stockEntrada": 27.0, "stockVitrine": 0.0 },
-  { "code": "5364", "name": "ASSENTO DECA AP 165 17 UNIV. PP S. C", "price": 49.9, "stockEntrada": 4.0, "stockVitrine": 0.0 },
-  { "code": "5386", "name": "FITA ISOLANTE 18 MM X 5MM PRETO", "price": 3.078, "stockEntrada": 1.0, "stockVitrine": 0.0 },
-  { "code": "5727", "name": "ENGATE PLASTICO 50 CM", "price": 6.75, "stockEntrada": 1.0, "stockVitrine": 0.0 },
-  { "code": "5948", "name": "LIMPA PARABRISA DRAFT", "price": 12.0, "stockEntrada": 15.0, "stockVitrine": 0.0 },
-  { "code": "6017", "name": "FILTRO WEGA FAP-7007 AR", "price": 28.0, "stockEntrada": 5.0, "stockVitrine": 0.0 },
-  { "code": "6020", "name": "FILTRO WEGA FAP-2214 AR", "price": 20.0, "stockEntrada": 3.0, "stockVitrine": 0.0 },
-  { "code": "6022", "name": "FILTRO WEGA WO-130 OLEO", "price": 20.0, "stockEntrada": 4.0, "stockVitrine": 0.0 },
-  { "code": "6023", "name": "FILTRO WEGA FCI-1660 COMBUSTIVEL", "price": 14.0, "stockEntrada": 2.0, "stockVitrine": 0.0 },
-  { "code": "6025", "name": "FILTRO WEGA JFA-0285 AR", "price": 41.0, "stockEntrada": 3.0, "stockVitrine": 0.0 },
-  { "code": "6026", "name": "FILTRO WEGA FAP-9054 AR", "price": 30.0, "stockEntrada": 5.0, "stockVitrine": 0.0 },
-  { "code": "6027", "name": "FILTRO WEGA W-UNI 0002 OLEO", "price": 20.0, "stockEntrada": 9.0, "stockVitrine": 0.0 },
-  { "code": "6028", "name": "FILTRO WEGA WO-205 OLEO", "price": 20.0, "stockEntrada": 4.0, "stockVitrine": 0.0 },
-  { "code": "6091", "name": "FILTRO WEGA WR-245 AR", "price": 53.0, "stockEntrada": 3.0, "stockVitrine": 0.0 },
-  { "code": "6093", "name": "FILTRO WEGA JFO-0315 OLEO", "price": 30.0, "stockEntrada": 5.0, "stockVitrine": 0.0 },
-  { "code": "6094", "name": "FILTRO WEGA JFO-0410 OLEO", "price": 25.0, "stockEntrada": 2.0, "stockVitrine": 0.0 },
-  { "code": "6096", "name": "FILTRO WEGA WO-120 OLEO", "price": 20.0, "stockEntrada": 6.0, "stockVitrine": 0.0 },
-  { "code": "6151", "name": "FILTRO WEGA WO-150 OLEO", "price": 20.0, "stockEntrada": 6.0, "stockVitrine": 0.0 },
-  { "code": "6152", "name": "FILTRO WEGA WO-340 OLEO", "price": 20.0, "stockEntrada": 3.0, "stockVitrine": 0.0 },
-  { "code": "6156", "name": "FILTRO WEGA FAP-9121 AR", "price": 35.0, "stockEntrada": 3.0, "stockVitrine": 0.0 },
-  { "code": "6239", "name": "FILTRO WEGA WOE-710 OLEO", "price": 30.0, "stockEntrada": 4.0, "stockVitrine": 0.0 },
-  { "code": "6
