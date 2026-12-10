@@ -397,7 +397,7 @@
     <input type="password" inputmode="numeric" id="loginPinInput" placeholder="Digite sua senha" onkeydown="if(event.key==='Enter'){fazerLogin();}">
   </div>
 
-  <button type="button" class="btn-primary" style="width:100%; padding:13px; font-size:1rem;" onclick="fazerLogin()">Entrar no Sistema</button>
+  <button type="button" class="btn-primary" style="width:100%; padding:13px; font-size:1rem;" onclick="fazerLogin()" ontouchend="event.preventDefault(); fazerLogin();">Entrar no Sistema</button>
   <p id="loginError" style="color:#dc2626; font-size:0.88rem; text-align:center; font-weight:700; margin-top:12px;"></p>
 </div>
 
@@ -770,7 +770,7 @@
 
 <script>
 // ================= DADOS E CONFIGURACAO =================
-var STORAGE_KEY = "posto_estoque_v16_planalto_ultima";
+var STORAGE_KEY = "posto_estoque_v17_planalto";
 
 var RAW_ITEMS = [
   { "code": "1", "name": "ETANOL", "price": 4.29, "stockEntrada": 20729.81, "stockVitrine": 0.0 },
