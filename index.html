@@ -4310,7 +4310,20 @@ function processSpreadsheetRows(rowsMatrix) {
   }
 
   if (!colMap) {
-    colMap = { code: 0, name: 1, category: 2, qty: 3, vitrine: -1, price: 4 };
+    // Planilha sem cabeçalho com 4 colunas: Código; Produto; Preço; Estoque.
+    // Não existe coluna de categoria nesse formato.
+    var firstDataRow = (rowsMatrix[0] || []).map(function(c) {
+      return String(c === null || c === undefined ? "" : c).trim();
+    });
+    if (firstDataRow.length === 4 &&
+        /^\\d+$/.test(firstDataRow[0]) &&
+        firstDataRow[1] !== "" &&
+        firstDataRow[2] !== "" &&
+        firstDataRow[3] !== "") {
+      colMap = { code: 0, name: 1, category: -1, qty: 3, vitrine: -1, price: 2 };
+    } else {
+      colMap = { code: 0, name: 1, category: 2, qty: 3, vitrine: -1, price: 4 };
+    }
   }
 
   for (var i = headerRowIndex + 1; i < rowsMatrix.length; i++) {
