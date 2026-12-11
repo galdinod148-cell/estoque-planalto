@@ -2464,6 +2464,7 @@ try {
       }
       delete state.shiftsState[3];
       state.users = state.users.filter(function(u) { return u.role === "admin" || (u.role === "caixa" && Number(u.shift) <= 2); });
+      sanitizeNumericCategories();
     }
   }
 } catch (e) {
@@ -2548,6 +2549,7 @@ function iniciarSincroniaTempoReal() {
       }
       delete state.shiftsState[3];
       state.users = state.users.filter(function(u) { return u.role === "admin" || (u.role === "caixa" && Number(u.shift) <= 2); });
+      sanitizeNumericCategories();
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
       if (typeof renderAll === "function") renderAll();
       if (typeof populateLoginUsers === "function") populateLoginUsers();
@@ -4294,7 +4296,31 @@ function parseCsvLine(line, sep) {
   return res;
 }
 
+function isNumericCategoryValue(value) {
+  var v = String(value === null || value === undefined ? "" : value).trim();
+  if (!v) return false;
+  v = v.replace(/^R\$\s*/i, "").replace(/\s/g, "");
+  return /^-?\d+(?:[.,]\d+)?$/.test(v);
+}
+
+// Remove categorias numéricas antigas (preços importados por engano) sem apagar produtos.
+function sanitizeNumericCategories() {
+  if (!Array.isArray(state.categories)) state.categories = defaultState.categories.slice();
+  state.categories = state.categories.filter(function(cat) { return !isNumericCategoryValue(cat); });
+  for (var i = 0; i < (state.products || []).length; i++) {
+    var prod = state.products[i];
+    if (prod && isNumericCategoryValue(prod.category)) {
+      var classified = classifyAndBlockItem(String(prod.name || ""));
+      prod.category = classified.category || "Geral";
+    }
+    if (prod && prod.category && state.categories.indexOf(prod.category) === -1) {
+      state.categories.push(prod.category);
+    }
+  }
+}
+
 function processSpreadsheetRows(rowsMatrix) {
+  sanitizeNumericCategories();
   var updatedCount = 0;
   var createdCount = 0;
   var colMap = null;
@@ -4316,7 +4342,7 @@ function processSpreadsheetRows(rowsMatrix) {
       return String(c === null || c === undefined ? "" : c).trim();
     });
     if (firstDataRow.length === 4 &&
-        /^\\d+$/.test(firstDataRow[0]) &&
+        /^\d+$/.test(firstDataRow[0]) &&
         firstDataRow[1] !== "" &&
         firstDataRow[2] !== "" &&
         firstDataRow[3] !== "") {
@@ -4335,6 +4361,7 @@ function processSpreadsheetRows(rowsMatrix) {
     var rawName = colMap.name >= 0 ? (cols[colMap.name] || "") : "";
     var rawCode = colMap.code >= 0 ? (cols[colMap.code] || "") : "";
     var rawCat = colMap.category >= 0 ? (cols[colMap.category] || "") : "";
+    if (isNumericCategoryValue(rawCat)) rawCat = "";
     var rawQty = colMap.qty >= 0 ? (cols[colMap.qty] || "") : "";
     var rawVit = colMap.vitrine >= 0 ? (cols[colMap.vitrine] || "") : "";
     var rawPrice = colMap.price >= 0 ? (cols[colMap.price] || "") : "";
