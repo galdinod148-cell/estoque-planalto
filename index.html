@@ -586,7 +586,6 @@ label {
       <option value="1" data-role="admin">ADM</option>
       <option value="2" data-role="caixa">Turno 1</option>
       <option value="3" data-role="caixa">Turno 2</option>
-      <option value="4" data-role="caixa">Turno 3</option>
     </select>
   </div>
 
@@ -595,7 +594,6 @@ label {
     <select id="loginShiftSelect">
       <option value="1">Turno 1</option>
       <option value="2">Turno 2</option>
-      <option value="3">Turno 3</option>
     </select>
   </div>
 
@@ -644,10 +642,6 @@ label {
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn-primary" onclick="abrirScanner('shift')">Ler Código na Câmera</button>
-            <label class="btn-outline" style="cursor:pointer; display:inline-flex; align-items:center;">
-              Importar Planilha Diária
-              <input type="file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importSpreadsheet(event)">
-            </label>
             <button type="button" class="btn-outline" onclick="exportVendasCSV()">Exportar Planilha (CSV)</button>
             <button type="button" class="btn-success" onclick="manualSave()">Salvar Lançamentos</button>
           </div>
@@ -682,8 +676,8 @@ label {
       <div class="card">
         <div class="card-header">
           <div>
-            <h3>Planilha Diária Única (Turno 1 → Turno 2 → Turno 3)</h3>
-            <small style="color:var(--muted);" id="planilhaDiariaSub">Mesma planilha diária compartilhada entre todos os turnos. O fechamento de um turno alimenta automaticamente o saldo inicial do próximo.</small>
+            <h3>Planilha Diária Única (Turno 1 → Turno 2)</h3>
+            <small style="color:var(--muted);" id="planilhaDiariaSub">Mesma planilha diária compartilhada entre os dois turnos. O fechamento do Turno 1 alimenta automaticamente o saldo inicial do Turno 2.</small>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             <label class="btn-outline" style="cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
@@ -707,7 +701,6 @@ label {
                 <th>Vitrine Inicial</th>
                 <th>T1 (Conf / Rep / Venda / Fech)</th>
                 <th>T2 (Conf / Rep / Venda / Fech)</th>
-                <th>T3 (Conf / Rep / Venda / Fech)</th>
                 <th>Vitrine Atual</th>
                 <th>Vendido Dia (Un)</th>
                 <th>Vendido Dia (R$)</th>
@@ -744,7 +737,6 @@ label {
                 <th>Preço Unit.</th>
                 <th>Saída T1</th>
                 <th>Saída T2</th>
-                <th>Saída T3</th>
                 <th>Total Vendido (Un)</th>
                 <th>Total Vendido (R$)</th>
               </tr>
@@ -761,10 +753,9 @@ label {
           <h3>Sobras e Faltas em Destaque</h3>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             <select id="divTurnoFilter" onchange="renderDivergencias()" style="padding:8px; border-radius:6px; border:1px solid var(--border);">
-              <option value="all">Todos os Turnos (T1, T2 e T3)</option>
+              <option value="all">Todos os Turnos (T1 e T2)</option>
               <option value="1">Apenas Turno 1</option>
               <option value="2">Apenas Turno 2</option>
-              <option value="3">Apenas Turno 3</option>
             </select>
             <button type="button" class="btn-primary" onclick="copiarResumoWhatsApp()">Copiar Resumo p/ WhatsApp</button>
           </div>
@@ -963,7 +954,7 @@ label {
 
       <div class="card">
         <div class="card-header">
-          <h3>Acessos Cadastrados (ADM e Turnos 1, 2 e 3)</h3>
+          <h3>Acessos Cadastrados (ADM, Turno 1 e Turno 2)</h3>
         </div>
         <div class="table-responsive">
           <table>
@@ -2428,8 +2419,7 @@ function buildInitialProducts() {
       _baseVitrine: stockVitrine,
       inT1: "", repT1: 0, sellT1: 0, outT1: "",
       inT2: "", repT2: 0, sellT2: 0, outT2: "",
-      inT3: "", repT3: 0, sellT3: 0, outT3: ""
-    });
+      });
   }
   return list;
 }
@@ -2449,12 +2439,10 @@ var defaultState = {
     { id: 1, name: "ADM", role: "admin", pin: "1234", shift: null },
     { id: 2, name: "Turno 1", role: "caixa", pin: "2222", shift: 1 },
     { id: 3, name: "Turno 2", role: "caixa", pin: "3333", shift: 2 },
-    { id: 4, name: "Turno 3", role: "caixa", pin: "4444", shift: 3 }
   ],
   shiftsState: {
     1: { status: "open", openedAt: "", closedAt: "" },
-    2: { status: "locked", openedAt: "", closedAt: "" },
-    3: { status: "locked", openedAt: "", closedAt: "" }
+    2: { status: "locked", openedAt: "", closedAt: "" }
   },
   products: buildInitialProducts(),
   shiftOperators: { t1: "", t2: "", t3: "", prevT3Op: "" },
@@ -2471,9 +2459,11 @@ try {
       if (!Array.isArray(state.history)) state.history = [];
       if (!Array.isArray(state.categories)) state.categories = defaultState.categories.slice();
       if (!state.shiftOperators) state.shiftOperators = { t1: "", t2: "", t3: "", prevT3Op: "" };
-      if (!state.shiftsState || !state.shiftsState[1] || !state.shiftsState[2] || !state.shiftsState[3]) {
+      if (!state.shiftsState || !state.shiftsState[1] || !state.shiftsState[2]) {
         state.shiftsState = JSON.parse(JSON.stringify(defaultState.shiftsState));
       }
+      delete state.shiftsState[3];
+      state.users = state.users.filter(function(u) { return u.role === "admin" || (u.role === "caixa" && Number(u.shift) <= 2); });
     }
   }
 } catch (e) {
@@ -2553,9 +2543,11 @@ function iniciarSincroniaTempoReal() {
       if (!Array.isArray(state.history)) state.history = [];
       if (!Array.isArray(state.categories)) state.categories = defaultState.categories.slice();
       if (!state.shiftOperators) state.shiftOperators = { t1: "", t2: "", t3: "", prevT3Op: "" };
-      if (!state.shiftsState || !state.shiftsState[1] || !state.shiftsState[2] || !state.shiftsState[3]) {
+      if (!state.shiftsState || !state.shiftsState[1] || !state.shiftsState[2]) {
         state.shiftsState = JSON.parse(JSON.stringify(defaultState.shiftsState));
       }
+      delete state.shiftsState[3];
+      state.users = state.users.filter(function(u) { return u.role === "admin" || (u.role === "caixa" && Number(u.shift) <= 2); });
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
       if (typeof renderAll === "function") renderAll();
       if (typeof populateLoginUsers === "function") populateLoginUsers();
@@ -2784,6 +2776,7 @@ function isShiftEditable(t) {
 }
 
 function canOpenShift(t) {
+  if (t !== 1 && t !== 2) return false;
   if (t === 1) return true;
   return state.shiftsState[t - 1] && state.shiftsState[t - 1].status === "closed";
 }
@@ -2853,7 +2846,6 @@ function confirmarAbrirTurnoComSenha() {
   if (authorizedUser.role === "caixa") {
     if (t === 1) state.shiftOperators.t1 = authorizedUser.name;
     if (t === 2) state.shiftOperators.t2 = authorizedUser.name;
-    if (t === 3) state.shiftOperators.t3 = authorizedUser.name;
   }
 
   fecharModalAbrirTurno();
@@ -2888,7 +2880,7 @@ function fecharTurno(t) {
     state.shiftsState[t].openedAt = closedAt;
   }
 
-  if (t < 3 && state.shiftsState[t + 1].status === "locked") {
+  if (t < 2 && state.shiftsState[t + 1] && state.shiftsState[t + 1].status === "locked") {
     state.shiftsState[t + 1].status = "locked";
   }
 
@@ -2925,7 +2917,6 @@ function fecharTurno(t) {
     shift: "Turno " + t,
     opT1: state.shiftOperators.t1,
     opT2: state.shiftOperators.t2,
-    opT3: state.shiftOperators.t3,
     totalFat: totalFat,
     totalUn: totalUn,
     items: turnoSnapshot
@@ -2935,8 +2926,7 @@ function fecharTurno(t) {
 
   var todosFechados = (
     state.shiftsState[1] && state.shiftsState[1].status === "closed" &&
-    state.shiftsState[2] && state.shiftsState[2].status === "closed" &&
-    state.shiftsState[3] && state.shiftsState[3].status === "closed"
+    state.shiftsState[2] && state.shiftsState[2].status === "closed"
   );
 
   if (todosFechados) {
@@ -2945,16 +2935,14 @@ function fecharTurno(t) {
     var snapshotItens = [];
     for (var d = 0; d < state.products.length; d++) {
       var prod = state.products[d];
-      var unDia = (Number(prod.sellT1) || 0) + (Number(prod.sellT2) || 0) + (Number(prod.sellT3) || 0);
+      var unDia = (Number(prod.sellT1) || 0) + (Number(prod.sellT2) || 0);
       totalUnDia += unDia;
       totalFatDia += unDia * (Number(prod.price) || 0);
 
       var c1 = calcProductTurn(prod, 1);
       var c2 = calcProductTurn(prod, 2);
-      var c3 = calcProductTurn(prod, 3);
-
-      var vitFinal = (!prod.noCount && prod.outT3 !== "" && prod.outT3 !== null)
-        ? Number(prod.outT3)
+      var vitFinal = (!prod.noCount && prod.outT2 !== "" && prod.outT2 !== null)
+        ? Number(prod.outT2)
         : (Number(prod.stockVitrine) || 0);
 
       snapshotItens.push({
@@ -2970,8 +2958,6 @@ function fecharTurno(t) {
         diffInT1: c1.diffIn, diffOutT1: c1.diffOut,
         inT2: prod.inT2, repT2: Number(prod.repT2) || 0, sellT2: Number(prod.sellT2) || 0, outT2: prod.outT2,
         diffInT2: c2.diffIn, diffOutT2: c2.diffOut,
-        inT3: prod.inT3, repT3: Number(prod.repT3) || 0, sellT3: Number(prod.sellT3) || 0, outT3: prod.outT3,
-        diffInT3: c3.diffIn, diffOutT3: c3.diffOut,
         totalUn: unDia,
         totalVal: unDia * (Number(prod.price) || 0)
       });
@@ -2982,17 +2968,15 @@ function fecharTurno(t) {
 
       prod.inT1 = ""; prod.repT1 = 0; prod.sellT1 = 0; prod.outT1 = "";
       prod.inT2 = ""; prod.repT2 = 0; prod.sellT2 = 0; prod.outT2 = "";
-      prod.inT3 = ""; prod.repT3 = 0; prod.sellT3 = 0; prod.outT3 = "";
     }
 
     state.history.unshift({
       type: "dia",
       date: closedAt,
-      shift: "Fechamento Completo do Dia (T1 / T2 / T3)",
+      shift: "Fechamento Completo do Dia (T1 / T2)",
       opT1: state.shiftOperators.t1,
       opT2: state.shiftOperators.t2,
-      opT3: state.shiftOperators.t3,
-      shiftsInfo: JSON.parse(JSON.stringify(state.shiftsState)),
+        shiftsInfo: JSON.parse(JSON.stringify(state.shiftsState)),
       totalFat: totalFatDia,
       totalUn: totalUnDia,
       items: snapshotItens
@@ -3002,12 +2986,9 @@ function fecharTurno(t) {
     state.shiftsState = {
       1: { status: "locked", openedAt: "", closedAt: "" },
       2: { status: "locked", openedAt: "", closedAt: "" },
-      3: { status: "locked", openedAt: "", closedAt: "" }
     };
-    state.shiftOperators.prevT3Op = state.shiftOperators.t3 || state.shiftOperators.t2 || state.shiftOperators.t1 || "";
     state.shiftOperators.t1 = "";
     state.shiftOperators.t2 = "";
-    state.shiftOperators.t3 = "";
 
     saveState();
     renderAll();
@@ -3036,7 +3017,7 @@ function renderShiftBanner() {
   if (!badgesEl || !btnsEl || !titleEl) return;
 
   var htmlBadges = "";
-  for (var t = 1; t <= 3; t++) {
+  for (var t = 1; t <= 2; t++) {
     var st = state.shiftsState[t] ? state.shiftsState[t].status : "locked";
     var cls = st === "open" ? "badge-open" : "badge-closed";
     var label = st === "open" ? "Aberto" : (st === "closed" ? "Fechado" : "Aguardando Fechamento Ant.");
@@ -3050,7 +3031,7 @@ function renderShiftBanner() {
   var btnsHtml = "";
   if (currentUser.role === "admin") {
     titleEl.textContent = "Gestão de Turnos (ADM) — Alterações em turno fechado são exclusivas do ADM";
-    for (var k = 1; k <= 3; k++) {
+    for (var k = 1; k <= 2; k++) {
       var curSt = state.shiftsState[k].status;
       if (curSt === "open") {
         btnsHtml += '<button type="button" class="btn-warning" onclick="fecharTurno(' + k + ')">Fechar Turno ' + k + '</button>';
@@ -3076,7 +3057,7 @@ function renderShiftBanner() {
 function populateLoginUsers() {
   var sel = document.getElementById("loginUserSelect");
   if (!sel) return;
-  var usersList = (state && Array.isArray(state.users) && state.users.length > 0) ? state.users : defaultState.users;
+  var usersList = (state && Array.isArray(state.users) && state.users.length > 0) ? state.users.filter(function(u) { return u.role === "admin" || (u.role === "caixa" && Number(u.shift) <= 2); }) : defaultState.users;
   var html = "";
   for (var i = 0; i < usersList.length; i++) {
     var u = usersList[i];
@@ -3136,6 +3117,7 @@ function fazerLogin() {
   }
 
   var chosenShift = user.shift || shift;
+  if (user.role === "caixa" && chosenShift !== 1 && chosenShift !== 2) chosenShift = 1;
   if (user.role === "caixa") {
     var prevClosed = chosenShift === 1 || (state.shiftsState[chosenShift - 1] && state.shiftsState[chosenShift - 1].status === "closed");
     if (!prevClosed) {
@@ -3155,7 +3137,6 @@ function fazerLogin() {
   if (user.role === "caixa") {
     if (activeShift === 1) state.shiftOperators.t1 = user.name;
     if (activeShift === 2) state.shiftOperators.t2 = user.name;
-    if (activeShift === 3) state.shiftOperators.t3 = user.name;
     saveState();
   }
 
@@ -3189,7 +3170,7 @@ function buildNavigation() {
   if (currentUser.role === "admin") {
     nav.innerHTML =
       '<button type="button" class="nav-tab active" onclick="openTab(\'produtos\', this)">Catálogo por Área & Planilha</button>' +
-      '<button type="button" class="nav-tab" onclick="openTab(\'planilha-diaria\', this)">Planilha Diária (T1 / T2 / T3)</button>' +
+      '<button type="button" class="nav-tab" onclick="openTab(\'planilha-diaria\', this)">Planilha Diária (T1 / T2)</button>' +
       '<button type="button" class="nav-tab" onclick="openTab(\'vendidos\', this)">Vendidos no Dia</button>' +
       '<button type="button" class="nav-tab" onclick="openTab(\'divergencias\', this)">Sobras e Faltas</button>' +
       '<button type="button" class="nav-tab" onclick="openTab(\'historico\', this)">Histórico (Data e Turno)</button>' +
@@ -3198,7 +3179,6 @@ function buildNavigation() {
   } else {
     nav.innerHTML =
       '<button type="button" class="nav-tab active" onclick="openTab(\'caixa-turno\', this)">Meu Turno (Turno ' + activeShift + ')</button>' +
-      '<button type="button" class="nav-tab" onclick="openTab(\'planilha-diaria\', this)">Planilha Diária (T1 / T2 / T3)</button>' +
       '<button type="button" class="nav-tab" onclick="openTab(\'vendidos\', this)">Vendidos no Dia</button>' +
       '<button type="button" class="nav-tab" onclick="openTab(\'divergencias\', this)">Sobras e Faltas</button>';
     openTab("caixa-turno", nav.children[0]);
@@ -3206,6 +3186,7 @@ function buildNavigation() {
 }
 
 function openTab(tabId, btnEl) {
+  if (tabId === "planilha-diaria" && (!currentUser || currentUser.role !== "admin")) return;
   var tabs = document.querySelectorAll(".tab-content");
   for (var i = 0; i < tabs.length; i++) tabs[i].classList.add("hidden");
   var targetTab = document.getElementById("tab-" + tabId);
@@ -3227,8 +3208,8 @@ function recalculateStocksFromDay() {
     if (p._baseEntrada === undefined) p._baseEntrada = baseEntrada;
     if (p._baseVitrine === undefined) p._baseVitrine = baseVitrine;
 
-    var totalRep = (Number(p.repT1) || 0) + (Number(p.repT2) || 0) + (Number(p.repT3) || 0);
-    var totalSell = (Number(p.sellT1) || 0) + (Number(p.sellT2) || 0) + (Number(p.sellT3) || 0);
+    var totalRep = (Number(p.repT1) || 0) + (Number(p.repT2) || 0);
+    var totalSell = (Number(p.sellT1) || 0) + (Number(p.sellT2) || 0);
 
     var novoEntrada = baseEntrada - totalRep;
     if (novoEntrada < 0) novoEntrada = 0;
@@ -3249,12 +3230,6 @@ function calcProductTurn(p, t) {
   if (t === 2) {
     var espPosT1 = baseVitrine + (Number(p.repT1) || 0) - (Number(p.sellT1) || 0);
     esperadoEntrada = (p.outT1 !== "" && p.outT1 !== null) ? Number(p.outT1) : espPosT1;
-  } else if (t === 3) {
-    var espAntesT2 = (p.inT2 !== "" && p.inT2 !== null) ? Number(p.inT2) : (
-      (p.outT1 !== "" && p.outT1 !== null) ? Number(p.outT1) : (baseVitrine + (Number(p.repT1) || 0) - (Number(p.sellT1) || 0))
-    );
-    var espPosT2 = espAntesT2 + (Number(p.repT2) || 0) - (Number(p.sellT2) || 0);
-    esperadoEntrada = (p.outT2 !== "" && p.outT2 !== null) ? Number(p.outT2) : espPosT2;
   }
 
   var inKey = "inT" + t;
@@ -3463,8 +3438,7 @@ function renderVendidos() {
     var p = state.products[i];
     var v1 = Number(p.sellT1) || 0;
     var v2 = Number(p.sellT2) || 0;
-    var v3 = Number(p.sellT3) || 0;
-    var totUn = v1 + v2 + v3;
+    var totUn = v1 + v2;
     var totVal = totUn * (Number(p.price) || 0);
     totalUn += totUn;
     totalFat += totVal;
@@ -3475,7 +3449,6 @@ function renderVendidos() {
       '<td>' + formatBRL(p.price) + '</td>' +
       '<td>' + v1 + '</td>' +
       '<td>' + v2 + '</td>' +
-      '<td>' + v3 + '</td>' +
       '<td><strong>' + totUn + ' un</strong></td>' +
       '<td><strong>' + formatBRL(totVal) + '</strong></td>' +
     '</tr>';
@@ -3504,10 +3477,6 @@ function exportVendasCSV() {
       "Reposicao T2",
       "Venda T2",
       "Fech Vitrine T2",
-      "Conf Vitrine T3",
-      "Reposicao T3",
-      "Venda T3",
-      "Fech Vitrine T3",
       "Total Vendido Un",
       "Total Vendido R$",
       "Bloqueado Contagem"
@@ -3525,8 +3494,7 @@ function exportVendasCSV() {
     var precoNum = Number(p.price) || 0;
     var v1 = Number(p.sellT1) || 0;
     var v2 = Number(p.sellT2) || 0;
-    var v3 = Number(p.sellT3) || 0;
-    var totUn = v1 + v2 + v3;
+    var totUn = v1 + v2;
     var totVal = (totUn * precoNum).toFixed(2).replace(".", ",");
     var precoStr = precoNum.toFixed(2).replace(".", ",");
 
@@ -3546,10 +3514,6 @@ function exportVendasCSV() {
       Number(p.repT2) || 0,
       v2,
       p.outT2 !== "" ? p.outT2 : "",
-      p.inT3 !== "" ? p.inT3 : "",
-      Number(p.repT3) || 0,
-      v3,
-      p.outT3 !== "" ? p.outT3 : "",
       totUn,
       totVal,
       p.noCount ? "Sim" : "Nao"
@@ -3560,7 +3524,7 @@ function exportVendasCSV() {
   var url = URL.createObjectURL(blob);
   var a = document.createElement("a");
   a.href = url;
-  a.download = "planilha_diaria_estoque_3_turnos.csv";
+  a.download = "planilha_diaria_estoque_2_turnos.csv";
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -3633,11 +3597,11 @@ function downloadModeloCompra() {
 }
 
 function copiarVendasWhatsApp() {
-  var txt = "*VENDIDOS NO DIA (3 TURNOS) - CONVENIÊNCIA*\n\n";
+  var txt = "*VENDIDOS NO DIA (2 TURNOS) - CONVENIÊNCIA*\n\n";
   var total = 0;
   for (var i = 0; i < state.products.length; i++) {
     var p = state.products[i];
-    var un = (Number(p.sellT1) || 0) + (Number(p.sellT2) || 0) + (Number(p.sellT3) || 0);
+    var un = (Number(p.sellT1) || 0) + (Number(p.sellT2) || 0);
     if (un > 0) {
       var val = un * (Number(p.price) || 0);
       total += val;
@@ -3650,7 +3614,7 @@ function copiarVendasWhatsApp() {
 function getOperatorByShift(t) {
   if (t === 1) return state.shiftOperators.t1 || "Turno 1";
   if (t === 2) return state.shiftOperators.t2 || "Turno 2";
-  return state.shiftOperators.t3 || "Turno 3";
+  return "Turno não identificado";
 }
 
 function renderDivergencias() {
@@ -3667,7 +3631,7 @@ function renderDivergencias() {
   for (var i = 0; i < state.products.length; i++) {
     var p = state.products[i];
     if (p.noCount) continue;
-    var turnos = [1, 2, 3];
+    var turnos = [1, 2];
     for (var k = 0; k < turnos.length; k++) {
       var t = turnos[k];
       if (filter !== "all" && String(t) !== filter) continue;
@@ -3711,12 +3675,12 @@ function renderDivergencias() {
 }
 
 function copiarResumoWhatsApp() {
-  var txt = "*SOBRAS E FALTAS (3 TURNOS) - CONVENIÊNCIA*\n\n";
+  var txt = "*SOBRAS E FALTAS (2 TURNOS) - CONVENIÊNCIA*\n\n";
   var tem = false;
   for (var i = 0; i < state.products.length; i++) {
     var p = state.products[i];
     if (p.noCount) continue;
-    [1, 2, 3].forEach(function(t) {
+    [1, 2].forEach(function(t) {
       var c = calcProductTurn(p, t);
       if (c.hasIn && c.diffIn !== 0) {
         tem = true;
@@ -3868,7 +3832,7 @@ function renderHistorico() {
     return;
   }
   if (!state.history || state.history.length === 0) {
-    container.innerHTML = '<p style="color:var(--muted);">Nenhum fechamento registrado ainda. Ao fechar cada turno ou finalizar os 3 turnos, o registro ficará salvo aqui para o ADM visualizar e excluir quando quiser.</p>';
+    container.innerHTML = '<p style="color:var(--muted);">Nenhum fechamento registrado ainda. Ao fechar cada turno ou finalizar os 2 turnos, o registro ficará salvo aqui para o ADM visualizar e excluir quando quiser.</p>';
     return;
   }
   var html = "";
@@ -3932,11 +3896,9 @@ function renderHistorico() {
             if (dit.diffOutT1) dDiv.push("T1 Fech: " + (dit.diffOutT1 > 0 ? "+" + dit.diffOutT1 : dit.diffOutT1));
             if (dit.diffInT2) dDiv.push("T2 Conf: " + (dit.diffInT2 > 0 ? "+" + dit.diffInT2 : dit.diffInT2));
             if (dit.diffOutT2) dDiv.push("T2 Fech: " + (dit.diffOutT2 > 0 ? "+" + dit.diffOutT2 : dit.diffOutT2));
-            if (dit.diffInT3) dDiv.push("T3 Conf: " + (dit.diffInT3 > 0 ? "+" + dit.diffInT3 : dit.diffInT3));
-            if (dit.diffOutT3) dDiv.push("T3 Fech: " + (dit.diffOutT3 > 0 ? "+" + dit.diffOutT3 : dit.diffOutT3));
           }
           var dHasDiv = dDiv.length > 0;
-          if ((dit.totalUn || 0) === 0 && !dHasDiv && (dit.repT1 || 0) === 0 && (dit.repT2 || 0) === 0 && (dit.repT3 || 0) === 0) continue;
+          if ((dit.totalUn || 0) === 0 && !dHasDiv && (dit.repT1 || 0) === 0 && (dit.repT2 || 0) === 0) continue;
 
           dRows += '<tr class="' + (dHasDiv ? 'row-falta' : '') + '">' +
             '<td><small>' + (dit.barcode || "-") + '</small></td>' +
@@ -3945,7 +3907,6 @@ function renderHistorico() {
             '<td>' + dit.vitrineInicial + ' → <strong>' + dit.vitrineFinal + '</strong></td>' +
             '<td>' + (dit.sellT1 || 0) + ' un</td>' +
             '<td>' + (dit.sellT2 || 0) + ' un</td>' +
-            '<td>' + (dit.sellT3 || 0) + ' un</td>' +
             '<td><strong>' + (dit.totalUn || 0) + ' un</strong></td>' +
             '<td><strong>' + formatBRL(dit.totalVal || 0) + '</strong></td>' +
             '<td>' + (dHasDiv ? '<span class="status-pill st-falta">' + dDiv.join(" | ") + '</span>' : '<span class="status-pill st-ok">OK</span>') + '</td>' +
@@ -3954,7 +3915,7 @@ function renderHistorico() {
         detailsHtml = '<div style="margin-top:12px; background:#fff; border:1px solid var(--border); border-radius:8px; padding:12px;">' +
           '<h4 style="margin:0 0 8px 0; color:var(--primary);">Relatório Completo do Dia Salvo para Conferência do ADM</h4>' +
           (dRows
-            ? '<div class="table-responsive"><table><thead><tr><th>Código</th><th>Produto</th><th>Setor</th><th>Vitrine (Ini → Fim)</th><th>Venda T1</th><th>Venda T2</th><th>Venda T3</th><th>Total Un</th><th>Total R$</th><th>Sobras / Faltas</th></tr></thead><tbody>' + dRows + '</tbody></table></div>'
+            ? '<div class="table-responsive"><table><thead><tr><th>Código</th><th>Produto</th><th>Setor</th><th>Vitrine (Ini → Fim)</th><th>Venda T1</th><th>Venda T2</th><th></th><th>Total Un</th><th>Total R$</th><th>Sobras / Faltas</th></tr></thead><tbody>' + dRows + '</tbody></table></div>'
             : '<p style="color:var(--muted); margin:0;">Nenhuma venda ou divergência registrada neste fechamento.</p>') +
         '</div>';
       }
@@ -3970,7 +3931,7 @@ function renderHistorico() {
         '</div>' +
         btnsHtml +
       '</div>' +
-      '<div style="font-size:0.85rem; color:var(--muted);">Turnos: T1 (' + (h.opT1 || "-") + ') • T2 (' + (h.opT2 || "-") + ') • T3 (' + (h.opT3 || "-") + ')</div>' +
+      '<div style="font-size:0.85rem; color:var(--muted);">Turnos: T1 (' + (h.opT1 || "-") + ') • T2 (' + (h.opT2 || "-") + ')</div>' +
       detailsHtml +
     '</div>';
   }
@@ -4077,7 +4038,7 @@ function lancarCompraEstoque() {
     if (p.id === id) {
       var curEntrada = Number(p.stockEntrada) || 0;
       var targetEntrada = mode === "add" ? (curEntrada + qty) : qty;
-      var sumRep = (Number(p.repT1) || 0) + (Number(p.repT2) || 0) + (Number(p.repT3) || 0);
+      var sumRep = (Number(p.repT1) || 0) + (Number(p.repT2) || 0);
       // Update only _baseEntrada / stockEntrada; leave _baseVitrine and stockVitrine untouched
       p._baseEntrada = Math.max(0, targetEntrada + sumRep);
       if (newPriceRaw !== "" && !isNaN(Number(newPriceRaw)) && Number(newPriceRaw) >= 0) {
@@ -4135,7 +4096,6 @@ function addProduct() {
     _baseVitrine: stockVitrine,
     inT1: "", repT1: 0, sellT1: 0, outT1: "",
     inT2: "", repT2: 0, sellT2: 0, outT2: "",
-    inT3: "", repT3: 0, sellT3: 0, outT3: ""
   });
   document.getElementById("newProdName").value = "";
   document.getElementById("newProdBarcode").value = "";
@@ -4150,8 +4110,8 @@ function editStockDirect(id, field, val) {
   for (var i = 0; i < state.products.length; i++) {
     if (state.products[i].id === id) {
       var p = state.products[i];
-      var sumRep = (Number(p.repT1) || 0) + (Number(p.repT2) || 0) + (Number(p.repT3) || 0);
-      var sumSell = (Number(p.sellT1) || 0) + (Number(p.sellT2) || 0) + (Number(p.sellT3) || 0);
+      var sumRep = (Number(p.repT1) || 0) + (Number(p.repT2) || 0);
+      var sumSell = (Number(p.sellT1) || 0) + (Number(p.sellT2) || 0);
       if (field === "stockEntrada") {
         p._baseEntrada = cleanVal + sumRep;
       } else if (field === "stockVitrine") {
@@ -4184,13 +4144,13 @@ function deleteProd(id) {
 }
 
 function novoDia() {
-  if (!confirm("Deseja arquivar o dia no Histórico, manter o saldo atual de Entrada e Vitrine, e zerar as movimentações dos 3 turnos?")) return;
+  if (!confirm("Deseja arquivar o dia no Histórico, manter o saldo atual de Entrada e Vitrine, e zerar as movimentações dos 2 turnos?")) return;
 
   var totalFat = 0;
   var totalUn = 0;
   for (var i = 0; i < state.products.length; i++) {
     var p = state.products[i];
-    var un = (Number(p.sellT1) || 0) + (Number(p.sellT2) || 0) + (Number(p.sellT3) || 0);
+    var un = (Number(p.sellT1) || 0) + (Number(p.sellT2) || 0);
     totalUn += un;
     totalFat += un * (Number(p.price) || 0);
   }
@@ -4198,23 +4158,21 @@ function novoDia() {
   state.history.unshift({
     type: "dia",
     date: nowDateTimeBR(),
-    shift: "Fechamento do Dia (T1/T2/T3)",
+    shift: "Fechamento do Dia (T1/T2)",
     opT1: state.shiftOperators.t1,
     opT2: state.shiftOperators.t2,
-    opT3: state.shiftOperators.t3,
     totalFat: totalFat,
     totalUn: totalUn
   });
 
   for (var j = 0; j < state.products.length; j++) {
     var prod = state.products[j];
-    var vitFinal = (!prod.noCount && prod.outT3 !== "" && prod.outT3 !== null) ? Number(prod.outT3) : Number(prod.stockVitrine) || 0;
+    var vitFinal = (!prod.noCount && prod.outT2 !== "" && prod.outT2 !== null) ? Number(prod.outT2) : Number(prod.stockVitrine) || 0;
     prod.stockVitrine = Math.max(0, vitFinal);
     prod._baseEntrada = Number(prod.stockEntrada) || 0;
     prod._baseVitrine = prod.stockVitrine;
     prod.inT1 = ""; prod.repT1 = 0; prod.sellT1 = 0; prod.outT1 = "";
     prod.inT2 = ""; prod.repT2 = 0; prod.sellT2 = 0; prod.outT2 = "";
-    prod.inT3 = ""; prod.repT3 = 0; prod.sellT3 = 0; prod.outT3 = "";
   }
 
   state.shiftsState = {
@@ -4222,10 +4180,8 @@ function novoDia() {
     2: { status: "locked", openedAt: "", closedAt: "" },
     3: { status: "locked", openedAt: "", closedAt: "" }
   };
-  state.shiftOperators.prevT3Op = state.shiftOperators.t3 || state.shiftOperators.t2 || state.shiftOperators.t1 || "";
   state.shiftOperators.t1 = "";
   state.shiftOperators.t2 = "";
-  state.shiftOperators.t3 = "";
   manualSave();
   renderAll();
   alert("Dia salvo no histórico e Turno 1 reaberto para o novo dia!");
@@ -4251,8 +4207,10 @@ function importBackupJSON(event) {
       if (loaded && loaded.products && loaded.users) {
         state = Object.assign({}, JSON.parse(JSON.stringify(defaultState)), loaded);
         if (!state.history) state.history = [];
+        if (Array.isArray(state.users)) state.users = state.users.filter(function(u) { return u.role === "admin" || (u.role === "caixa" && Number(u.shift) <= 2); });
         if (!state.shiftOperators) state.shiftOperators = { t1: "", t2: "", t3: "", prevT3Op: "" };
-        if (!state.shiftsState) state.shiftsState = JSON.parse(JSON.stringify(defaultState.shiftsState));
+        if (!state.shiftsState || !state.shiftsState[1] || !state.shiftsState[2]) state.shiftsState = JSON.parse(JSON.stringify(defaultState.shiftsState));
+        delete state.shiftsState[3];
         recalculateStocksFromDay();
         manualSave();
         renderAll();
@@ -4393,8 +4351,8 @@ function processSpreadsheetRows(rowsMatrix) {
       }
       if (hasPrice && price >= 0) existing.price = price;
 
-      var sumRep = (Number(existing.repT1) || 0) + (Number(existing.repT2) || 0) + (Number(existing.repT3) || 0);
-      var sumSell = (Number(existing.sellT1) || 0) + (Number(existing.sellT2) || 0) + (Number(existing.sellT3) || 0);
+      var sumRep = (Number(existing.repT1) || 0) + (Number(existing.repT2) || 0);
+      var sumSell = (Number(existing.sellT1) || 0) + (Number(existing.sellT2) || 0);
 
       var modeEl = document.getElementById("importQtyMode");
       var impMode = modeEl ? modeEl.value : "set";
@@ -4427,8 +4385,7 @@ function processSpreadsheetRows(rowsMatrix) {
         price: price,
         inT1: "", repT1: 0, sellT1: 0, outT1: "",
         inT2: "", repT2: 0, sellT2: 0, outT2: "",
-        inT3: "", repT3: 0, sellT3: 0, outT3: ""
-      });
+       });
       createdCount++;
     }
   }
@@ -4465,6 +4422,11 @@ function decodeCsvArrayBuffer(buffer) {
 }
 
 function importSpreadsheet(event) {
+  if (!currentUser || currentUser.role !== "admin") {
+    alert("A importação de planilhas está disponível somente para o ADM.");
+    if (event && event.target) event.target.value = "";
+    return;
+  }
   var file = event.target.files[0];
   if (!file) return;
   var fileName = String(file.name || "").toLowerCase();
@@ -4521,8 +4483,9 @@ function addUser() {
   }
   var shiftNum = null;
   if (role === "caixa") {
-    var match = name.match(/[123]/);
+    var match = name.match(/[12]/);
     shiftNum = match ? parseInt(match[0], 10) : 1;
+    if (shiftNum !== 1 && shiftNum !== 2) return alert("Só é permitido cadastrar Turno 1 ou Turno 2.");
   }
   state.users.push({ id: Date.now(), name: name, role: role, pin: pin, shift: shiftNum });
   document.getElementById("newUserName").value = "";
@@ -4595,11 +4558,8 @@ function renderPlanilhaDiaria() {
     var t2Str = p.noCount
       ? 'Rep: ' + (Number(p.repT2) || 0) + ' | Vnd: ' + (Number(p.sellT2) || 0)
       : 'C:' + (p.inT2 !== "" ? p.inT2 : "-") + ' | R:' + (Number(p.repT2) || 0) + ' | V:' + (Number(p.sellT2) || 0) + ' | F:' + (p.outT2 !== "" ? p.outT2 : "-");
-    var t3Str = p.noCount
-      ? 'Rep: ' + (Number(p.repT3) || 0) + ' | Vnd: ' + (Number(p.sellT3) || 0)
-      : 'C:' + (p.inT3 !== "" ? p.inT3 : "-") + ' | R:' + (Number(p.repT3) || 0) + ' | V:' + (Number(p.sellT3) || 0) + ' | F:' + (p.outT3 !== "" ? p.outT3 : "-");
 
-    var totUn = (Number(p.sellT1) || 0) + (Number(p.sellT2) || 0) + (Number(p.sellT3) || 0);
+    var totUn = (Number(p.sellT1) || 0) + (Number(p.sellT2) || 0);
     var totVal = totUn * price;
 
     html += '<tr class="' + (p.noCount ? 'row-blocked' : '') + '">' +
@@ -4611,7 +4571,6 @@ function renderPlanilhaDiaria() {
       '<td>' + vitInit + ' un</td>' +
       '<td><small>' + t1Str + '</small></td>' +
       '<td><small>' + t2Str + '</small></td>' +
-      '<td><small>' + t3Str + '</small></td>' +
       '<td><strong>' + vitAtual + ' un</strong></td>' +
       '<td><strong>' + totUn + ' un</strong></td>' +
       '<td><strong>' + formatBRL(totVal) + '</strong></td>' +
