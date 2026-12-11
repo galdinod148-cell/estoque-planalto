@@ -3713,6 +3713,14 @@ function copiarResumoWhatsApp() {
 function renderAdminSections() {
   if (!currentUser || currentUser.role !== "admin") return;
 
+  // Corrige também categorias antigas já gravadas na nuvem/localStorage.
+  // A limpeza é persistida para que os valores numéricos não retornem após sincronizar.
+  var categoriasAntesDaLimpeza = JSON.stringify(state.categories || []);
+  sanitizeNumericCategories();
+  if (JSON.stringify(state.categories || []) !== categoriasAntesDaLimpeza) {
+    saveState();
+  }
+
   var catHtml = "";
   var selectHtml = "";
   for (var i = 0; i < state.categories.length; i++) {
