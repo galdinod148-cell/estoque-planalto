@@ -3269,6 +3269,10 @@ function calcProductTurn(p, t) {
 }
 
 function updateTurnField(id, field, val) {
+  // Guarda a posição da página antes de atualizar os cartões/tabela.
+  // No celular, a reconstrução dos cartões removia o campo em foco e
+  // fazia o navegador voltar automaticamente para o início.
+  var scrollYAntesAtualizar = window.scrollY || window.pageYOffset || 0;
   var shiftStatus = state.shiftsState[activeShift] ? state.shiftsState[activeShift].status : "locked";
   if (shiftStatus === "closed" && (!currentUser || currentUser.role !== "admin")) {
     alert("Caixa/Turno fechado: alterações só podem ser feitas pelo ADM.");
@@ -3297,6 +3301,14 @@ function updateTurnField(id, field, val) {
   recalculateStocksFromDay();
   saveState();
   renderAll();
+  // Restaura a rolagem depois que o navegador e o MutationObserver
+  // terminarem de redesenhar os cartões da tela mobile.
+  requestAnimationFrame(function () {
+    window.scrollTo(0, scrollYAntesAtualizar);
+    requestAnimationFrame(function () {
+      window.scrollTo(0, scrollYAntesAtualizar);
+    });
+  });
 }
 
 function toggleNoCount(id, checked) {
