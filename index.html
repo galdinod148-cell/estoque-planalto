@@ -629,6 +629,11 @@ label {
         <div class="shift-status-row" id="shiftStatusBadges" style="margin-top:6px;"></div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;" id="shiftActionButtons"></div>
+      <button type="button" class="btn-outline" id="btnViewLastClosedShift"
+        onclick="toggleLastClosedShiftView()"
+        style="border-color:#d4af37;color:#f5d061;background:#181b22;">
+        Ver último turno fechado
+      </button>
     </div>
 
     <div id="lastClosedShiftPanel" class="card hidden" style="margin-top:12px;">
@@ -3061,7 +3066,6 @@ function renderShiftBanner() {
       btnsHtml += '<button type="button" class="btn-primary" onclick="abrirTurno(' + activeShift + ')">Abrir Turno ' + activeShift + ' (Senha)</button>';
     }
   }
-  btnsHtml += '<button type="button" class="btn-outline" onclick="toggleLastClosedShiftView()">Ver último turno fechado</button>';
   btnsEl.innerHTML = btnsHtml;
 }
 
