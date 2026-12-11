@@ -631,6 +631,14 @@ label {
       <div style="display:flex; gap:8px; flex-wrap:wrap;" id="shiftActionButtons"></div>
     </div>
 
+    <div id="lastClosedShiftPanel" class="card hidden" style="margin-top:12px;">
+      <div class="card-header">
+        <div><h3 style="margin:0;">Último turno fechado</h3><small id="lastClosedShiftMeta" style="color:var(--muted);"></small></div>
+        <button type="button" class="btn-outline" onclick="closeLastClosedShiftView()">Fechar visualização</button>
+      </div>
+      <div id="lastClosedShiftContent"></div>
+    </div>
+
     <div class="nav-tabs" id="mainNavTabs"></div>
 
     <div id="tab-caixa-turno" class="tab-content hidden">
@@ -3053,7 +3061,61 @@ function renderShiftBanner() {
       btnsHtml += '<button type="button" class="btn-primary" onclick="abrirTurno(' + activeShift + ')">Abrir Turno ' + activeShift + ' (Senha)</button>';
     }
   }
+  btnsHtml += '<button type="button" class="btn-outline" onclick="toggleLastClosedShiftView()">Ver último turno fechado</button>';
   btnsEl.innerHTML = btnsHtml;
+}
+
+function toggleLastClosedShiftView() {
+  var panel = document.getElementById("lastClosedShiftPanel");
+  if (!panel) return;
+  if (!panel.classList.contains("hidden")) { closeLastClosedShiftView(); return; }
+  renderLastClosedShiftView();
+  panel.classList.remove("hidden");
+  panel.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function closeLastClosedShiftView() {
+  var panel = document.getElementById("lastClosedShiftPanel");
+  if (panel) panel.classList.add("hidden");
+}
+
+function renderLastClosedShiftView() {
+  var meta = document.getElementById("lastClosedShiftMeta");
+  var content = document.getElementById("lastClosedShiftContent");
+  if (!meta || !content) return;
+  var last = null;
+  var list = Array.isArray(state.history) ? state.history : [];
+  // Os registros de turno são inseridos no início do histórico; ignoramos fechamentos do dia.
+  for (var i = 0; i < list.length; i++) {
+    if (list[i] && list[i].type === "turno") { last = list[i]; break; }
+  }
+  if (!last) {
+    meta.textContent = "";
+    content.innerHTML = '<p style="color:var(--muted); margin:0;">Ainda não existe nenhum turno fechado registrado.</p>';
+    return;
+  }
+  meta.textContent = (last.shift || ("Turno " + (last.turnNum || ""))) + " • Fechado em: " + (last.date || "Data não informada") + " • Operador: " + ((last.turnNum === 1 ? last.opT1 : last.opT2) || "Não informado");
+  var rows = "";
+  var items = Array.isArray(last.items) ? last.items : [];
+  for (var j = 0; j < items.length; j++) {
+    var it = items[j];
+    var diverg = [];
+    if (!it.noCount) {
+      if (Number(it.diffIn)) diverg.push("Conferência: " + (it.diffIn > 0 ? "+" : "") + it.diffIn);
+      if (Number(it.diffOut)) diverg.push("Fechamento: " + (it.diffOut > 0 ? "+" : "") + it.diffOut);
+    }
+    if ((Number(it.totalUn) || 0) === 0 && (Number(it.repVal) || 0) === 0 && !diverg.length && (it.inVal === "" || it.inVal === undefined) && (it.outVal === "" || it.outVal === undefined)) continue;
+    rows += '<tr class="' + (diverg.length ? 'row-falta' : '') + '">' +
+      '<td>' + (it.barcode || "-") + '</td><td><strong>' + (it.name || "") + '</strong></td><td>' + (it.category || "-") + '</td>' +
+      '<td>' + (Number(it.stockEntrada) || 0) + '</td><td>' + (it.noCount ? "Bloqueado" : (it.inVal !== "" && it.inVal !== undefined ? it.inVal : (Number(it.vitrineInicial) || 0))) + '</td>' +
+      '<td>' + (Number(it.repVal) || 0) + '</td><td>' + (Number(it.sellVal) || 0) + '</td>' +
+      '<td>' + (it.noCount ? "-" : (it.outVal !== "" && it.outVal !== undefined ? it.outVal : (Number(it.vitrineFinal) || 0))) + '</td>' +
+      '<td>' + formatBRL(Number(it.totalVal) || 0) + '</td><td>' + (it.noCount ? "Sem contagem" : (diverg.length ? diverg.join(" | ") : "OK")) + '</td></tr>' ;
+  }
+  content.innerHTML = '<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px;">' +
+    '<strong>Unidades vendidas: ' + (Number(last.totalUn) || 0) + '</strong><strong>Total vendido: ' + formatBRL(Number(last.totalFat) || 0) + '</strong>' +
+    '</div>' + (rows ? '<div class="table-responsive"><table><thead><tr><th>Código</th><th>Produto</th><th>Categoria</th><th>Estoque</th><th>Vitrine inicial</th><th>Reposição</th><th>Vendas</th><th>Vitrine final</th><th>Total R$</th><th>Divergências</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p style="color:var(--muted);">Nenhuma movimentação, venda ou divergência registrada neste turno.</p>') +
+    '<small style="display:block;margin-top:10px;color:var(--muted);">Visualização somente leitura. Este painel mostra sempre o fechamento de turno mais recente e não permite alterar os dados.</small>';
 }
 
 function populateLoginUsers() {
