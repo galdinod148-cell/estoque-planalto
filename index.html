@@ -728,12 +728,13 @@ label {
     <div id="tab-vendidos" class="tab-content hidden">
       <div class="card">
         <div class="card-header">
-          <h3>Produtos Vendidos no Dia (Totais)</h3>
+          <h3>Vendas — Lançamentos e Totais do Dia</h3>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn-outline" onclick="exportVendasCSV()">Exportar Planilha (.csv)</button>
             <button type="button" class="btn-primary" onclick="copiarVendasWhatsApp()">Copiar Vendas p/ WhatsApp</button>
           </div>
         </div>
+        <p style="color:var(--muted);font-size:0.86rem;margin:0 0 12px;">Lance as quantidades vendidas aqui. Os mesmos lançamentos alimentam automaticamente o fechamento do turno e a baixa da Vitrine — não é necessário lançar a mesma venda novamente na conferência do turno.</p>
         <div class="summary-totals">
           <div class="total-box">
             <span>Total de Unidades Vendidas</span>
@@ -748,8 +749,8 @@ label {
                 <th>Produto</th>
                 <th>Área / Categoria</th>
                 <th>Preço Unit.</th>
-                <th>Saída T1</th>
-                <th>Saída T2</th>
+                <th>Venda T1 (lançar)</th>
+                <th>Venda T2 (lançar)</th>
                 <th>Total Vendido (Un)</th>
                 <th>Total Vendido (R$)</th>
               </tr>
@@ -2761,9 +2762,9 @@ function processarCodigoLido(code) {
 
   if (currentUser && currentUser.role === "caixa") {
     var navBtns = document.querySelectorAll(".nav-tab");
-    openTab("caixa-turno", navBtns[0]);
+    openTab("vendidos", navBtns[1]);
     setTimeout(function() {
-      var targetInput = document.getElementById("sell-input-" + found.id);
+      var targetInput = document.getElementById("sell-vendidos-input-" + found.id + "-" + activeShift);
       if (targetInput && !targetInput.disabled) {
         targetInput.focus();
       }
@@ -3239,7 +3240,7 @@ function buildNavigation() {
     nav.innerHTML =
       '<button type="button" class="nav-tab active" onclick="openTab(\'produtos\', this)">Catálogo por Área & Planilha</button>' +
       '<button type="button" class="nav-tab" onclick="openTab(\'planilha-diaria\', this)">Planilha Diária (T1 / T2)</button>' +
-      '<button type="button" class="nav-tab" onclick="openTab(\'vendidos\', this)">Vendidos no Dia</button>' +
+      '<button type="button" class="nav-tab" onclick="openTab(\'vendidos\', this)">Vendas</button>' +
       '<button type="button" class="nav-tab" onclick="openTab(\'divergencias\', this)">Sobras e Faltas</button>' +
       '<button type="button" class="nav-tab" onclick="openTab(\'historico\', this)">Histórico (Data e Turno)</button>' +
       '<button type="button" class="nav-tab" onclick="openTab(\'usuarios\', this)">Acessos & Senhas</button>';
@@ -3247,7 +3248,7 @@ function buildNavigation() {
   } else {
     nav.innerHTML =
       '<button type="button" class="nav-tab active" onclick="openTab(\'caixa-turno\', this)">Meu Turno (Turno ' + activeShift + ')</button>' +
-      '<button type="button" class="nav-tab" onclick="openTab(\'vendidos\', this)">Vendidos no Dia</button>' +
+      '<button type="button" class="nav-tab" onclick="openTab(\'vendidos\', this)">Vendas</button>' +
       '<button type="button" class="nav-tab" onclick="openTab(\'divergencias\', this)">Sobras e Faltas</button>';
     openTab("caixa-turno", nav.children[0]);
   }
@@ -3276,13 +3277,28 @@ function recalculateStocksFromDay() {
     if (p._baseEntrada === undefined) p._baseEntrada = baseEntrada;
     if (p._baseVitrine === undefined) p._baseVitrine = baseVitrine;
 
-    var totalRep = (Number(p.repT1) || 0) + (Number(p.repT2) || 0);
-    var totalSell = (Number(p.sellT1) || 0) + (Number(p.sellT2) || 0);
+    var rep1 = Number(p.repT1) || 0;
+    var rep2 = Number(p.repT2) || 0;
+    var sell1 = Number(p.sellT1) || 0;
+    var sell2 = Number(p.sellT2) || 0;
 
-    var novoEntrada = baseEntrada - totalRep;
+    var novoEntrada = baseEntrada - rep1 - rep2;
     if (novoEntrada < 0) novoEntrada = 0;
 
-    var novoVitrine = baseVitrine + totalRep - totalSell;
+    // Ao fechar o T1, a contagem física final substitui o saldo previsto
+    // e passa a ser a base real do T2. Ao fechar o T2, vale a contagem final do dia.
+    var t1Fechado = !!(state.shiftsState && state.shiftsState[1] && state.shiftsState[1].status === "closed");
+    var t2Fechado = !!(state.shiftsState && state.shiftsState[2] && state.shiftsState[2].status === "closed");
+    var temOut1 = p.outT1 !== "" && p.outT1 !== null && p.outT1 !== undefined;
+    var temOut2 = p.outT2 !== "" && p.outT2 !== null && p.outT2 !== undefined;
+    var novoVitrine;
+    if (t2Fechado && temOut2) {
+      novoVitrine = Number(p.outT2) || 0;
+    } else if (t1Fechado && temOut1) {
+      novoVitrine = (Number(p.outT1) || 0) + rep2 - sell2;
+    } else {
+      novoVitrine = baseVitrine + rep1 + rep2 - sell1 - sell2;
+    }
     if (novoVitrine < 0) novoVitrine = 0;
 
     p.stockEntrada = novoEntrada;
@@ -3498,13 +3514,38 @@ function renderCaixaTurno() {
       '<td><input type="number" min="0" value="' + (p.noCount ? '' : p[inKey]) + '" placeholder="' + (p.noCount ? 'Bloq.' : 'Conf.') + '"' + countDisabled + ' onchange="updateTurnField(' + p.id + ', \'' + inKey + '\', this.value)"></td>' +
       '<td>' + pillIn + '</td>' +
       '<td><input type="number" min="0" value="' + (p[repKey] || '') + '" placeholder="0"' + disAttr + ' onchange="updateTurnField(' + p.id + ', \'' + repKey + '\', this.value)"></td>' +
-      '<td><input id="sell-input-' + p.id + '" type="number" min="0" value="' + (p[sellKey] || '') + '" placeholder="0"' + disAttr + ' onchange="updateTurnField(' + p.id + ', \'' + sellKey + '\', this.value)"></td>' +
+      '<td><strong>' + (Number(p[sellKey]) || 0) + '</strong> <small style=\"color:var(--muted);\">(aba Vendas)</small></td>' +
       '<td><strong>' + calc.esperadoSaida + '</strong></td>' +
       '<td><input type="number" min="0" value="' + (p.noCount ? '' : p[outKey]) + '" placeholder="' + (p.noCount ? 'Bloq.' : 'Fechar') + '"' + countDisabled + ' onchange="updateTurnField(' + p.id + ', \'' + outKey + '\', this.value)"></td>' +
       '<td>' + pillOut + '</td>' +
     '</tr>';
   }
   tbody.innerHTML = rowsHtml;
+}
+
+function updateSaleFromVendidos(id, t, val) {
+  t = Number(t);
+  if (t !== 1 && t !== 2) return;
+  if (!currentUser || (currentUser.role !== "admin" && Number(currentUser.shift) !== t)) {
+    alert("Você só pode lançar vendas no seu próprio turno.");
+    renderVendidos();
+    return;
+  }
+  if (!isShiftEditable(t)) {
+    alert("Este turno não está aberto para lançamento de vendas.");
+    renderVendidos();
+    return;
+  }
+  var field = "sellT" + t;
+  for (var i = 0; i < state.products.length; i++) {
+    if (Number(state.products[i].id) === Number(id)) {
+      state.products[i][field] = val === "" ? 0 : Math.max(0, Math.floor(Number(val) || 0));
+      break;
+    }
+  }
+  recalculateStocksFromDay();
+  saveState();
+  renderAll();
 }
 
 function renderVendidos() {
@@ -3523,12 +3564,16 @@ function renderVendidos() {
     totalUn += totUn;
     totalFat += totVal;
 
+    var canEditT1 = !!(currentUser && (currentUser.role === "admin" || Number(currentUser.shift) === 1) && isShiftEditable(1));
+    var canEditT2 = !!(currentUser && (currentUser.role === "admin" || Number(currentUser.shift) === 2) && isShiftEditable(2));
+    var inputT1 = '<input id="sell-vendidos-input-' + p.id + '-1" type="number" min="0" step="1" style="width:88px;" value="' + v1 + '"' + (canEditT1 ? '' : ' disabled') + ' onchange="updateSaleFromVendidos(' + p.id + ', 1, this.value)">';
+    var inputT2 = '<input id="sell-vendidos-input-' + p.id + '-2" type="number" min="0" step="1" style="width:88px;" value="' + v2 + '"' + (canEditT2 ? '' : ' disabled') + ' onchange="updateSaleFromVendidos(' + p.id + ', 2, this.value)">';
     html += '<tr>' +
       '<td><strong>' + p.name + '</strong></td>' +
       '<td>' + p.category + '</td>' +
       '<td>' + formatBRL(p.price) + '</td>' +
-      '<td>' + v1 + '</td>' +
-      '<td>' + v2 + '</td>' +
+      '<td>' + inputT1 + '</td>' +
+      '<td>' + inputT2 + '</td>' +
       '<td><strong>' + totUn + ' un</strong></td>' +
       '<td><strong>' + formatBRL(totVal) + '</strong></td>' +
     '</tr>';
