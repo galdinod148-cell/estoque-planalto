@@ -659,6 +659,13 @@ label {
             <button type="button" class="btn-success" onclick="manualSave()">Salvar Lançamentos</button>
           </div>
         </div>
+        <div id="shiftOperatorBox" style="display:flex; gap:10px; align-items:end; flex-wrap:wrap; padding:12px; margin:10px 0; background:#f8fafc; border:1px solid var(--border); border-radius:10px;">
+          <div style="flex:1; min-width:220px;">
+            <label for="shiftOperatorName" style="display:block; font-weight:600; margin-bottom:5px;">Nome do operador — Turno <span id="shiftOperatorNumber">1</span></label>
+            <input type="text" id="shiftOperatorName" maxlength="80" placeholder="Digite o nome do operador" style="width:100%;">
+          </div>
+          <button type="button" class="btn-primary" onclick="salvarNomeOperadorTurno()">Salvar nome do operador</button>
+        </div>
         <div class="cat-bar" id="catBar-caixa"></div>
         <div class="table-responsive">
           <table>
@@ -3430,6 +3437,26 @@ function setAllBlockInCategory(blockVal) {
   renderAll();
 }
 
+function salvarNomeOperadorTurno() {
+  var t = Number(activeShift);
+  var input = document.getElementById("shiftOperatorName");
+  if (t !== 1 && t !== 2) return;
+  if (!input) return;
+  var nome = String(input.value || "").trim();
+  if (!nome) {
+    alert("Digite o nome do operador antes de salvar.");
+    input.focus();
+    return;
+  }
+  if (!state.shiftOperators) state.shiftOperators = { t1: "", t2: "", t3: "", prevT3Op: "" };
+  if (t === 1) state.shiftOperators.t1 = nome;
+  if (t === 2) state.shiftOperators.t2 = nome;
+  saveState();
+  var sub = document.getElementById("caixaTurnoSub");
+  if (sub) sub.textContent = "Operador: " + nome + " • " + (state.shiftsState[t].openedAt ? "Aberto em: " + state.shiftsState[t].openedAt : "Turno ainda não aberto");
+  alert("Nome do operador salvo no Turno " + t + ".");
+}
+
 function renderCaixaTurno() {
   if (!currentUser || currentUser.role !== "caixa") return;
   var t = activeShift;
@@ -3437,8 +3464,12 @@ function renderCaixaTurno() {
   var disAttr = editable ? "" : " disabled";
 
   document.getElementById("caixaTurnoTitle").textContent = "Conferência — Turno " + t + (editable ? " (Aberto)" : " (Fechado)");
+  var operatorInput = document.getElementById("shiftOperatorName");
+  var operatorNumber = document.getElementById("shiftOperatorNumber");
+  if (operatorNumber) operatorNumber.textContent = String(t);
+  if (operatorInput) operatorInput.value = (t === 1 ? state.shiftOperators.t1 : state.shiftOperators.t2) || currentUser.name || "";
 
-  var subText = "Acesso: " + currentUser.name + " • ";
+  var subText = "Operador: " + ((t === 1 ? state.shiftOperators.t1 : state.shiftOperators.t2) || currentUser.name) + " • Acesso: " + currentUser.name + " • ";
   if (state.shiftsState[t] && state.shiftsState[t].openedAt) {
     subText += "Aberto em: " + state.shiftsState[t].openedAt + " • ";
   }
@@ -3558,7 +3589,27 @@ function renderVendidos() {
 
 }
 
+function nomeArquivoExportacaoUnico(filename) {
+  var partes = String(filename || "planilha.csv").match(/^(.*?)(\.[^.]+)?$/);
+  var base = partes ? partes[1] : "planilha";
+  var ext = partes && partes[2] ? partes[2] : ".csv";
+  var agora = new Date();
+  var marca = [
+    agora.getFullYear(),
+    String(agora.getMonth() + 1).padStart(2, "0"),
+    String(agora.getDate()).padStart(2, "0"),
+    "_",
+    String(agora.getHours()).padStart(2, "0"),
+    String(agora.getMinutes()).padStart(2, "0"),
+    String(agora.getSeconds()).padStart(2, "0"),
+    "_",
+    String(agora.getMilliseconds()).padStart(3, "0")
+  ].join("");
+  return base + "_" + marca + ext;
+}
+
 function downloadPlanilhaRows(filename, sheetName, rows) {
+  filename = nomeArquivoExportacaoUnico(filename);
   if (typeof XLSX !== "undefined") {
     var wb = XLSX.utils.book_new();
     var ws = XLSX.utils.aoa_to_sheet(rows);
@@ -3741,9 +3792,21 @@ function renderHistoricoEntradas() {
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">' +
       '<button type="button" class="btn-outline" onclick="verDetalhesEntradaSalva(' + i + ')">Visualizar</button>' +
       '<button type="button" class="btn-primary" onclick="exportarEntradaSalva(' + i + ')">Baixar planilha</button>' +
+      '<button type="button" class="btn-danger" onclick="excluirEntradaSalva(' + i + ')">Excluir planilha salva</button>' +
       '</div><div id="detalheEntradaSalva' + i + '" style="display:none;margin-top:10px;"></div></div>';
   }
   host.innerHTML = html + '</div>';
+}
+
+function excluirEntradaSalva(index) {
+  var history = getHistoricoEntradas();
+  var item = history[index];
+  if (!item) return;
+  var when = item.date ? new Date(item.date).toLocaleString("pt-BR") : "Data não informada";
+  if (!confirm("Deseja excluir esta planilha salva do histórico?\n\n" + when + "\n\nAtenção: isso remove somente o registro/arquivo salvo da lista. As quantidades que já foram lançadas no Depósito NÃO serão retiradas.")) return;
+  history.splice(index, 1);
+  manualSave();
+  renderHistoricoEntradas();
 }
 
 function verDetalhesEntradaSalva(index) {
@@ -3875,7 +3938,7 @@ function exportVendasCSV() {
   var url = URL.createObjectURL(blob);
   var a = document.createElement("a");
   a.href = url;
-  a.download = "planilha_diaria_estoque_2_turnos.csv";
+  a.download = nomeArquivoExportacaoUnico("planilha_diaria_estoque_2_turnos.csv");
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -3893,7 +3956,7 @@ function downloadModeloCSV() {
     var wb = XLSX.utils.book_new();
     var ws = XLSX.utils.aoa_to_sheet(wsData);
     XLSX.utils.book_append_sheet(wb, ws, "Estoque");
-    XLSX.writeFile(wb, "modelo_importacao_estoque.xlsx");
+    XLSX.writeFile(wb, nomeArquivoExportacaoUnico("modelo_importacao_estoque.xlsx"));
     return;
   }
   var sep = ";";
@@ -3907,7 +3970,7 @@ function downloadModeloCSV() {
   var url = URL.createObjectURL(blob);
   var a = document.createElement("a");
   a.href = url;
-  a.download = "modelo_importacao_estoque.csv";
+  a.download = nomeArquivoExportacaoUnico("modelo_importacao_estoque.csv");
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -3926,7 +3989,7 @@ function downloadModeloCompra() {
     var wb = XLSX.utils.book_new();
     var ws = XLSX.utils.aoa_to_sheet(wsData);
     XLSX.utils.book_append_sheet(wb, ws, "Compra");
-    XLSX.writeFile(wb, "modelo_compra_estoque.xlsx");
+    XLSX.writeFile(wb, nomeArquivoExportacaoUnico("modelo_compra_estoque.xlsx"));
     return;
   }
   var sep = ";";
@@ -3940,7 +4003,7 @@ function downloadModeloCompra() {
   var url = URL.createObjectURL(blob);
   var a = document.createElement("a");
   a.href = url;
-  a.download = "modelo_compra_estoque.csv";
+  a.download = nomeArquivoExportacaoUnico("modelo_compra_estoque.csv");
   document.body.appendChild(a);
   a.click();
   a.remove();
