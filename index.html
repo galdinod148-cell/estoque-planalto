@@ -849,30 +849,50 @@ label {
 
       <div class="card">
         <div class="card-header">
-          <h3>Planilha Excel / CSV (Importar Código, Preço & Estoque de Entrada) & Backup</h3>
+          <div>
+            <h3>Planilhas de Cadastro e Entrada de Mercadorias</h3>
+            <small style="color:var(--muted);">Operações separadas: cadastro não altera quantidades; entrada soma somente no Depósito.</small>
+          </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn-success" onclick="manualSave()">Salvar Tudo Agora</button>
-            <button type="button" class="btn-primary" onclick="exportVendasCSV()">Exportar Planilha (CSV)</button>
-            <button type="button" class="btn-outline" onclick="downloadModeloCSV()">Baixar Modelo Planilha</button>
-            <button type="button" class="btn-outline" onclick="downloadModeloCompra()">Baixar Modelo de Compra</button>
             <button type="button" class="btn-outline" onclick="exportBackupJSON()">Baixar Backup (.json)</button>
             <button type="button" class="btn-warning" onclick="novoDia()">Iniciar Novo Dia</button>
           </div>
         </div>
-        <div style="display:flex; gap:20px; flex-wrap:wrap; align-items:center;">
-          <div>
-            <p style="font-size:0.85rem; color:var(--muted); margin:0 0 6px 0;">
-              <strong>Anexar Planilha Excel (.xlsx, .xls) ou CSV (.csv):</strong> atualiza o estoque sem alterar a vitrine.
-            </p>
-            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-              <select id="importQtyMode" style="padding:7px 10px; border:1px solid var(--border); border-radius:6px; font-size:0.85rem; background:#fff;">
-                <option value="add">Somar quantidade ao Estoque (+Qtd)</option>
-                <option value="set" selected>Definir Estoque com a planilha (=Qtd)</option>
-              </select>
-              <input type="file" id="csvFileInput" accept=".xlsx,.xls,.csv" onchange="importSpreadsheet(event)">
+        <div class="form-row" style="align-items:flex-end;">
+          <div class="form-group" style="flex:1; min-width:260px;">
+            <h4 style="margin:0 0 6px;">1. Cadastro de produtos</h4>
+            <small style="color:var(--muted);">Exporta a lista atual para revisar ou incluir produtos. Na importação, atualiza código, nome, categoria e preço, sem alterar Depósito, Vitrine ou turnos.</small>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+              <button type="button" class="btn-primary" onclick="exportCadastroCSV()">Exportar cadastro</button>
+              <label class="btn-outline" style="cursor:pointer;">Importar cadastro
+                <input type="file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importCadastroSpreadsheet(event)">
+              </label>
             </div>
           </div>
+          <div class="form-group" style="flex:1; min-width:260px;">
+            <h4 style="margin:0 0 6px;">2. Entrada de mercadorias</h4>
+            <small style="color:var(--muted);">Exporta a lista de produtos para preencher a quantidade recebida. Ao importar, soma essa quantidade somente ao Depósito. Não precisa informar preço.</small>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+              <button type="button" class="btn-primary" onclick="exportModeloEntradaCSV()">Exportar planilha de entrada</button>
+              <label class="btn-outline" style="cursor:pointer;">Importar entrada
+                <input type="file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importEntradaSpreadsheet(event)">
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
 
+      <div class="card">
+        <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <div>
+            <h3 style="margin:0;">Histórico de entradas de mercadorias</h3>
+            <small style="color:var(--muted);">Consulte as planilhas que já foram importadas. A consulta não lança as quantidades novamente no estoque.</small>
+          </div>
+          <button type="button" class="btn-primary" onclick="toggleHistoricoEntradas()">Ver entradas salvas</button>
+        </div>
+        <div id="historicoEntradasPainel" style="display:none;margin-top:12px;">
+          <div id="historicoEntradasLista"></div>
         </div>
       </div>
 
@@ -3536,6 +3556,257 @@ function renderVendidos() {
   tbody.innerHTML = html;
   document.getElementById("totalUnidadesVendidas").textContent = totalUn + " un";
 
+}
+
+function downloadPlanilhaRows(filename, sheetName, rows) {
+  if (typeof XLSX !== "undefined") {
+    var wb = XLSX.utils.book_new();
+    var ws = XLSX.utils.aoa_to_sheet(rows);
+    XLSX.utils.book_append_sheet(wb, ws, sheetName);
+    XLSX.writeFile(wb, filename.replace(/\.csv$/i, ".xlsx"));
+    return;
+  }
+  var csv = rows.map(function(row) {
+    return row.map(function(value) {
+      var text = String(value === undefined || value === null ? "" : value);
+      return '"' + text.replace(/"/g, '""') + '"';
+    }).join(";");
+  }).join("\r\n");
+  var blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function exportCadastroCSV() {
+  var rows = [["Codigo", "Produto", "Categoria", "Preco Venda"]];
+  for (var i = 0; i < state.products.length; i++) {
+    var p = state.products[i];
+    rows.push([String(p.barcode || ""), String(p.name || ""), String(p.category || "Geral"), Number(p.price) || 0]);
+  }
+  downloadPlanilhaRows("cadastro_produtos_planalto.csv", "Cadastro", rows);
+}
+
+function exportModeloEntradaCSV() {
+  var rows = [["Codigo", "Produto", "Quantidade Recebida"]];
+  for (var i = 0; i < state.products.length; i++) {
+    var p = state.products[i];
+    rows.push([String(p.barcode || ""), String(p.name || ""), ""]);
+  }
+  downloadPlanilhaRows("entrada_mercadorias_planalto.csv", "Entrada", rows);
+}
+
+function readSpreadsheetRows(file, callback) {
+  if (!file) return;
+  var name = String(file.name || "").toLowerCase();
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      var rows;
+      if ((name.endsWith(".xlsx") || name.endsWith(".xls")) && typeof XLSX !== "undefined") {
+        var workbook = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+        rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1, defval: "" });
+      } else if (name.endsWith(".xlsx") || name.endsWith(".xls")) {
+        throw new Error("A biblioteca de leitura Excel não está disponível. Salve o arquivo como CSV e tente novamente.");
+      } else {
+        var content = decodeCsvArrayBuffer(e.target.result).replace(/^\uFEFF/, "");
+        var lines = content.split(/\r?\n/);
+        var sep = ";";
+        for (var j = 0; j < Math.min(lines.length, 10); j++) {
+          if (!lines[j].trim()) continue;
+          var sc = (lines[j].match(/;/g) || []).length;
+          var tc = (lines[j].match(/\t/g) || []).length;
+          var cc = (lines[j].match(/,/g) || []).length;
+          sep = tc > sc && tc > cc ? "\t" : (sc >= cc && sc > 0 ? ";" : (cc > 0 ? "," : ";"));
+          break;
+        }
+        rows = [];
+        for (var k = 0; k < lines.length; k++) if (lines[k].trim()) rows.push(parseCsvLine(lines[k], sep));
+      }
+      callback(rows || []);
+    } catch (err) {
+      alert("Não foi possível ler a planilha: " + (err && err.message ? err.message : "arquivo inválido"));
+    }
+  };
+  reader.onerror = function() { alert("Erro ao abrir a planilha selecionada."); };
+  if (name.endsWith(".xlsx") || name.endsWith(".xls")) reader.readAsArrayBuffer(file);
+  else reader.readAsArrayBuffer(file);
+}
+
+function findProductForImport(code, name) {
+  var cleanCode = String(code || "").trim().toLowerCase();
+  if (cleanCode) {
+    for (var i = 0; i < state.products.length; i++) {
+      if (String(state.products[i].barcode || "").trim().toLowerCase() === cleanCode) return state.products[i];
+    }
+  }
+  var cleanName = normalizeStr(name || "");
+  if (cleanName) {
+    for (var j = 0; j < state.products.length; j++) {
+      if (normalizeStr(state.products[j].name || "") === cleanName) return state.products[j];
+    }
+  }
+  return null;
+}
+
+function importCadastroSpreadsheet(event) {
+  if (!currentUser || currentUser.role !== "admin") { alert("A importação de cadastro está disponível somente para o ADM."); event.target.value = ""; return; }
+  var file = event.target.files && event.target.files[0];
+  if (!file) return;
+  readSpreadsheetRows(file, function(rows) {
+    var map = null, header = -1;
+    for (var r = 0; r < Math.min(rows.length, 15); r++) {
+      var cells = (rows[r] || []).map(function(v) { return String(v || "").trim(); });
+      if (isHeaderRow(cells)) { map = detectColumnMap(cells); header = r; break; }
+    }
+    if (!map) { alert("Planilha de cadastro sem cabeçalho reconhecido. Use as colunas Código, Produto, Categoria e Preço Venda."); return; }
+    var changed = 0, created = 0, skipped = 0;
+    for (var i = header + 1; i < rows.length; i++) {
+      var row = rows[i] || [];
+      var code = map.code >= 0 ? String(row[map.code] || "").trim() : "";
+      var name = map.name >= 0 ? String(row[map.name] || "").trim() : "";
+      var category = map.category >= 0 ? String(row[map.category] || "").trim() : "";
+      var priceRaw = map.price >= 0 ? String(row[map.price] === undefined ? "" : row[map.price]).trim() : "";
+      if (!code && !name) continue;
+      if (!name) { skipped++; continue; }
+      var product = findProductForImport(code, name);
+      if (product) {
+        if (code) product.barcode = code;
+        product.name = name;
+        if (category && !isNumericCategoryValue(category)) {
+          product.category = category;
+          if (state.categories.indexOf(category) === -1) state.categories.push(category);
+        }
+        if (priceRaw !== "") product.price = Math.max(0, parsePtNumber(priceRaw));
+        changed++;
+      } else {
+        var classified = classifyAndBlockItem(name);
+        var finalCategory = category && !isNumericCategoryValue(category) ? category : classified.category;
+        if (state.categories.indexOf(finalCategory) === -1) state.categories.push(finalCategory);
+        state.products.push({
+          id: Date.now() + i, name: name, barcode: code, category: finalCategory,
+          price: priceRaw === "" ? 0 : Math.max(0, parsePtNumber(priceRaw)), noCount: classified.noCount,
+          stockEntrada: 0, stockVitrine: 0, _baseEntrada: 0, _baseVitrine: 0,
+          inT1: "", repT1: 0, sellT1: 0, outT1: "", inT2: "", repT2: 0, sellT2: 0, outT2: ""
+        });
+        created++;
+      }
+    }
+    manualSave(); renderAll();
+    alert("Cadastro importado!\n• " + changed + " produto(s) atualizado(s)\n• " + created + " produto(s) novo(s)\n• " + skipped + " linha(s) ignorada(s) por falta de nome.\n\nOs saldos do Depósito, da Vitrine e os lançamentos dos turnos foram preservados.");
+  });
+  event.target.value = "";
+}
+
+function getHistoricoEntradas() {
+  if (!Array.isArray(state.entryHistory)) state.entryHistory = [];
+  return state.entryHistory;
+}
+
+function escapeHistoricoText(value) {
+  return String(value === undefined || value === null ? "" : value).replace(/[&<>"']/g, function(ch) {
+    return ({"&":"&amp;", "<":"&lt;", ">":"&gt;", "\"":"&quot;", "'":"&#39;"})[ch];
+  });
+}
+
+function toggleHistoricoEntradas() {
+  var panel = document.getElementById("historicoEntradasPainel");
+  if (!panel) return;
+  var opening = panel.style.display === "none" || !panel.style.display;
+  panel.style.display = opening ? "block" : "none";
+  if (opening) renderHistoricoEntradas();
+}
+
+function renderHistoricoEntradas() {
+  var host = document.getElementById("historicoEntradasLista");
+  if (!host) return;
+  var history = getHistoricoEntradas();
+  if (!history.length) {
+    host.innerHTML = '<p style="color:var(--muted);">Nenhuma entrada de mercadorias foi salva ainda.</p>';
+    return;
+  }
+  var html = '<div style="display:grid;gap:10px;">';
+  for (var i = history.length - 1; i >= 0; i--) {
+    var item = history[i];
+    var when = item.date ? new Date(item.date).toLocaleString("pt-BR") : "Data não informada";
+    var total = (item.items || []).reduce(function(sum, row) { return sum + (Number(row.qty) || 0); }, 0);
+    html += '<div style="border:1px solid var(--border);border-radius:8px;padding:12px;">' +
+      '<strong>' + escapeHistoricoText(when) + '</strong><br>' +
+      '<small>' + escapeHistoricoText(item.filename || "Planilha de entrada") + ' · ' + (item.items || []).length + ' produto(s) · ' + total + ' unidade(s)</small>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">' +
+      '<button type="button" class="btn-outline" onclick="verDetalhesEntradaSalva(' + i + ')">Visualizar</button>' +
+      '<button type="button" class="btn-primary" onclick="exportarEntradaSalva(' + i + ')">Baixar planilha</button>' +
+      '</div><div id="detalheEntradaSalva' + i + '" style="display:none;margin-top:10px;"></div></div>';
+  }
+  host.innerHTML = html + '</div>';
+}
+
+function verDetalhesEntradaSalva(index) {
+  var item = getHistoricoEntradas()[index];
+  var host = document.getElementById("detalheEntradaSalva" + index);
+  if (!item || !host) return;
+  if (host.style.display === "block") { host.style.display = "none"; return; }
+  var html = '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;"><thead><tr><th style="text-align:left;padding:6px;">Código</th><th style="text-align:left;padding:6px;">Produto</th><th style="text-align:right;padding:6px;">Quantidade</th></tr></thead><tbody>';
+  (item.items || []).forEach(function(row) {
+    html += '<tr><td style="padding:6px;">' + escapeHistoricoText(row.code) + '</td><td style="padding:6px;">' + escapeHistoricoText(row.name) + '</td><td style="padding:6px;text-align:right;">' + escapeHistoricoText(row.qty) + '</td></tr>';
+  });
+  host.innerHTML = html + '</tbody></table></div>';
+  host.style.display = "block";
+}
+
+function exportarEntradaSalva(index) {
+  var item = getHistoricoEntradas()[index];
+  if (!item) return;
+  var rows = [["Codigo", "Produto", "Quantidade Recebida"]];
+  (item.items || []).forEach(function(row) { rows.push([row.code || "", row.name || "", Number(row.qty) || 0]); });
+  downloadPlanilhaRows("entrada_salva_planalto_" + (index + 1) + ".csv", "Entrada", rows);
+}
+
+function importEntradaSpreadsheet(event) {
+  if (!currentUser || currentUser.role !== "admin") { alert("A entrada de mercadorias está disponível somente para o ADM."); event.target.value = ""; return; }
+  var file = event.target.files && event.target.files[0];
+  if (!file) return;
+  readSpreadsheetRows(file, function(rows) {
+    var map = null, header = -1;
+    for (var r = 0; r < Math.min(rows.length, 15); r++) {
+      var cells = (rows[r] || []).map(function(v) { return String(v || "").trim(); });
+      if (isHeaderRow(cells)) { map = detectColumnMap(cells); header = r; break; }
+    }
+    if (!map || map.qty < 0 || (map.code < 0 && map.name < 0)) {
+      alert("Planilha de entrada inválida. Use as colunas Código, Produto e Quantidade Recebida."); return;
+    }
+    var added = 0, lines = 0, unknown = 0, invalid = 0;
+    var savedItems = [];
+    for (var i = header + 1; i < rows.length; i++) {
+      var row = rows[i] || [];
+      var code = map.code >= 0 ? String(row[map.code] || "").trim() : "";
+      var name = map.name >= 0 ? String(row[map.name] || "").trim() : "";
+      var rawQty = String(row[map.qty] === undefined ? "" : row[map.qty]).trim();
+      if (!code && !name && !rawQty) continue;
+      if (rawQty === "") continue;
+      var qty = parsePtNumber(rawQty);
+      if (!(qty > 0)) { invalid++; continue; }
+      var product = findProductForImport(code, name);
+      if (!product) { unknown++; continue; }
+      var totalRep = (Number(product.repT1) || 0) + (Number(product.repT2) || 0);
+      var base = Number(product._baseEntrada !== undefined ? product._baseEntrada : product.stockEntrada) || 0;
+      product._baseEntrada = base + qty;
+      savedItems.push({ code: code || product.barcode || "", name: product.name || name, qty: qty });
+      added += qty; lines++;
+    }
+    if (savedItems.length) {
+      getHistoricoEntradas().push({ id: Date.now(), date: new Date().toISOString(), filename: file.name || "Planilha de entrada", items: savedItems });
+    }
+    recalculateStocksFromDay(); manualSave(); renderAll();
+    renderHistoricoEntradas();
+    alert("Entrada de mercadorias registrada!\n• " + lines + " produto(s) atualizado(s)\n• " + added + " unidade(s) somada(s) ao Depósito\n• " + unknown + " linha(s) com produto não cadastrado\n• " + invalid + " linha(s) com quantidade inválida.\n\nA Vitrine e os lançamentos dos turnos não foram alterados.");
+  });
+  event.target.value = "";
 }
 
 function exportVendasCSV() {
