@@ -536,13 +536,6 @@ label {
   </div>
 </div>
 
-<!-- BIBLIOTECAS FIREBASE -->
-<script src="https://gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-
-
-
 <div id="openShiftModal" class="scanner-modal hidden">
   <div class="scanner-box">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
@@ -2539,27 +2532,157 @@ const firebaseConfig = {
   measurementId: "G-2Z82XC1PK9"
 };
 
-// Initialize Firebase
-
-firebase.initializeApp(firebaseConfig);
+// Inicializa o Firebase uma única vez para todo o aplicativo.
+if (!firebase.apps.length) {
+  firebase.initializeApp(firebaseConfig);
+}
 var fbAuth = firebase.auth();
 var fbDb = firebase.database();
+
 var isRemoteUpdate = false;
 var syncInitialized = false;
+var syncReady = false;
+var syncPending = false;
+var lastRemoteStateJson = "";
+var cloudConnected = false;
+var cloudStateRef = fbDb.ref("postoPlanaltoEstoque");
+
+function atualizarBadgeNuvem(online, texto) {
+  var badge = document.getElementById("cloudStatusBadge");
+  if (!badge) return;
+  badge.textContent = texto;
+  badge.classList.toggle("online", !!online);
+}
+
+function atualizarStatusConexaoNuvem(connected) {
+  cloudConnected = !!connected;
+  if (!connected) {
+    atualizarBadgeNuvem(false, "Offline • alterações salvas neste aparelho");
+    return;
+  }
+  if (!fbAuth.currentUser) {
+    atualizarBadgeNuvem(false, "Conectado • aguardando acesso");
+    return;
+  }
+  if (!syncReady) {
+    atualizarBadgeNuvem(true, "Conectado • verificando dados");
+    return;
+  }
+  if (syncPending) {
+    atualizarBadgeNuvem(true, "Conectado • enviando alterações");
+    return;
+  }
+  atualizarBadgeNuvem(true, "Nuvem sincronizada");
+}
+
+function normalizarEstadoRecebido(remoteData) {
+  var recebido = Object.assign({}, JSON.parse(JSON.stringify(defaultState)), remoteData);
+  if (!Array.isArray(recebido.history)) recebido.history = [];
+  if (!Array.isArray(recebido.categories)) recebido.categories = defaultState.categories.slice();
+  if (!recebido.shiftOperators) recebido.shiftOperators = { t1: "", t2: "", t3: "", prevT3Op: "" };
+  if (!recebido.shiftsState || !recebido.shiftsState[1] || !recebido.shiftsState[2]) {
+    recebido.shiftsState = JSON.parse(JSON.stringify(defaultState.shiftsState));
+  }
+  delete recebido.shiftsState[3];
+  if (!Array.isArray(recebido.users)) recebido.users = JSON.parse(JSON.stringify(defaultState.users));
+  recebido.users = recebido.users.filter(function(u) {
+    return u.role === "admin" || (u.role === "caixa" && Number(u.shift) <= 2);
+  });
+  return recebido;
+}
+
+function enviarEstadoParaNuvem() {
+  if (!fbAuth.currentUser || !syncReady || !cloudConnected || isRemoteUpdate) {
+    syncPending = true;
+    atualizarStatusConexaoNuvem(cloudConnected);
+    return;
+  }
+
+  var payload = JSON.stringify(state);
+  if (payload === lastRemoteStateJson) {
+    syncPending = false;
+    atualizarStatusConexaoNuvem(cloudConnected);
+    return;
+  }
+
+  syncPending = true;
+  atualizarStatusConexaoNuvem(cloudConnected);
+  cloudStateRef.set(JSON.parse(payload)).then(function() {
+    lastRemoteStateJson = payload;
+    syncPending = false;
+    atualizarStatusConexaoNuvem(cloudConnected);
+  }).catch(function(err) {
+    syncPending = true;
+    atualizarBadgeNuvem(false, "Falha ao sincronizar • dados mantidos no aparelho");
+    console.error("Erro ao enviar dados para a nuvem:", err);
+  });
+}
 
 function fazerLoginNuvem() {
   var email = document.getElementById("cloudEmail").value.trim();
   var pass = document.getElementById("cloudPass").value;
   var msg = document.getElementById("cloudLoginMsg");
   var btn = document.getElementById("btnCloudLogin");
-  if (!email || !pass) { msg.textContent = "Preencha o e-mail e a senha."; return; }
+  if (!email || !pass) {
+    msg.textContent = "Preencha o e-mail e a senha.";
+    return;
+  }
   btn.disabled = true;
   btn.textContent = "Conectando...";
   msg.textContent = "";
   fbAuth.signInWithEmailAndPassword(email, pass).catch(function(err) {
     btn.disabled = false;
     btn.textContent = "Conectar Sistema";
-          msg.textContent = "Erro (" + err.code + "): " + err.message;
+    msg.textContent = "Erro (" + err.code + "): " + err.message;
+  });
+}
+
+function iniciarSincroniaTempoReal() {
+  if (syncInitialized) return;
+  syncInitialized = true;
+
+  fbDb.ref(".info/connected").on("value", function(snapshot) {
+    atualizarStatusConexaoNuvem(snapshot.val() === true);
+    if (snapshot.val() === true && syncPending && syncReady) {
+      enviarEstadoParaNuvem();
+    }
+  });
+
+  cloudStateRef.on("value", function(snapshot) {
+    if (!fbAuth.currentUser) return;
+
+    var remoteData = snapshot.val();
+    if (remoteData && Array.isArray(remoteData.products)) {
+      isRemoteUpdate = true;
+      try {
+        state = normalizarEstadoRecebido(remoteData);
+        sanitizeNumericCategories();
+        lastRemoteStateJson = JSON.stringify(state);
+        try {
+          localStorage.setItem(STORAGE_KEY, lastRemoteStateJson);
+        } catch (storageError) {
+          console.warn("Não foi possível atualizar o armazenamento local:", storageError);
+        }
+        syncReady = true;
+        syncPending = false;
+        if (typeof renderAll === "function") renderAll();
+        if (typeof populateLoginUsers === "function") populateLoginUsers();
+        atualizarStatusConexaoNuvem(cloudConnected);
+      } finally {
+        isRemoteUpdate = false;
+      }
+    } else {
+      // Só cria os dados na nuvem quando o nó principal ainda está vazio.
+      // Não limpa nem substitui dados existentes em outros aparelhos.
+      syncReady = true;
+      syncPending = true;
+      enviarEstadoParaNuvem();
+    }
+  }, function(error) {
+    syncReady = false;
+    syncPending = true;
+    atualizarBadgeNuvem(false, "Erro de acesso à nuvem");
+    console.error("Erro ao ler dados da nuvem:", error);
   });
 }
 
@@ -2568,49 +2691,32 @@ fbAuth.onAuthStateChanged(function(user) {
   if (user) {
     if (overlay) overlay.style.display = "none";
     iniciarSincroniaTempoReal();
+    atualizarStatusConexaoNuvem(cloudConnected);
   } else {
+    syncReady = false;
     if (overlay) overlay.style.display = "flex";
+    atualizarBadgeNuvem(false, "Aguardando acesso à nuvem");
   }
 });
 
-function iniciarSincroniaTempoReal() {
-  if (syncInitialized) return;
-  syncInitialized = true;
-  fbDb.ref("postoPlanaltoEstoque").on("value", function(snapshot) {
-    var remoteData = snapshot.val();
-    if (remoteData && Array.isArray(remoteData.products)) {
-      isRemoteUpdate = true;
-      state = Object.assign({}, JSON.parse(JSON.stringify(defaultState)), remoteData);
-      if (!Array.isArray(state.history)) state.history = [];
-      if (!Array.isArray(state.categories)) state.categories = defaultState.categories.slice();
-      if (!state.shiftOperators) state.shiftOperators = { t1: "", t2: "", t3: "", prevT3Op: "" };
-      if (!state.shiftsState || !state.shiftsState[1] || !state.shiftsState[2]) {
-        state.shiftsState = JSON.parse(JSON.stringify(defaultState.shiftsState));
-      }
-      delete state.shiftsState[3];
-      state.users = state.users.filter(function(u) { return u.role === "admin" || (u.role === "caixa" && Number(u.shift) <= 2); });
-      sanitizeNumericCategories();
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-      if (typeof renderAll === "function") renderAll();
-      if (typeof populateLoginUsers === "function") populateLoginUsers();
-      isRemoteUpdate = false;
-    } else {
-      fbDb.ref("postoPlanaltoEstoque").set(JSON.parse(JSON.stringify(state)));
-    }
-  });
-}
-
 function saveState() {
+  var serialized = "";
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch (e) {}
+    serialized = JSON.stringify(state);
+    localStorage.setItem(STORAGE_KEY, serialized);
+  } catch (e) {
+    console.error("Erro ao salvar dados neste aparelho:", e);
+  }
+
   if (!isRemoteUpdate && fbAuth.currentUser) {
-    fbDb.ref("postoPlanaltoEstoque").set(JSON.parse(JSON.stringify(state))).catch(function(err) {
-      console.error("Erro ao sincronizar:", err);
-    });
+    if (!syncReady || !cloudConnected) {
+      syncPending = true;
+      atualizarStatusConexaoNuvem(cloudConnected);
+    } else {
+      enviarEstadoParaNuvem();
+    }
   }
 }
-
 
 function manualSave() {
   saveState();
@@ -5075,76 +5181,6 @@ if (document.readyState === "loading") {
   initLoginAndApp();
 }
   // =========================================================
-// SINCRONIZAÇÃO EM TEMPO REAL - FIREBASE REALTIME DATABASE
-// =========================================================
-
-let rtdb = null;
-let isApplyingRemoteUpdate = false;
-const RTDB_NODE = "posto_planalto/estado_estoque";
-
-function atualizarBadgeNuvem(online, texto) {
-  const badge = document.getElementById("cloudStatusBadge");
-  if (!badge) return;
-  badge.textContent = texto;
-  badge.classList.toggle("online", online);
-}
-
-function inicializarFirebaseRTDB() {
-  try {
-    if (!firebase.apps.length) {
-      firebase.initializeApp(firebaseConfig);
-    }
-    rtdb = firebase.database();
-
-    rtdb.ref(".info/connected").on("value", (snap) => {
-      if (snap.val() === true) {
-        atualizarBadgeNuvem(true, "Nuvem Online • 9 Aparelhos");
-      } else {
-        atualizarBadgeNuvem(false, "Offline (Salvo no Aparelho)");
-      }
-    });
-
-    rtdb.ref(RTDB_NODE).on("value", (snapshot) => {
-      const data = snapshot.val();
-      if (!data || !data.payload) return;
-
-      const storageKey = Object.keys(localStorage).find(k => k.includes("estoque") || k.includes("planalto"));
-      if (storageKey && localStorage.getItem(storageKey) === data.payload) return;
-
-      isApplyingRemoteUpdate = true;
-      try {
-        if (storageKey) {
-          localStorage.setItem(storageKey, data.payload);
-        }
-        if (typeof loadState === "function") loadState();
-        if (typeof renderAll === "function") renderAll();
-        if (typeof renderCaixaTurno === "function") renderCaixaTurno();
-        atualizarBadgeNuvem(true, "Sincronizado • " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }));
-      } finally {
-        isApplyingRemoteUpdate = false;
-      }
-    });
-  } catch (err) {
-    console.error("Erro Firebase:", err);
-    atualizarBadgeNuvem(false, "Erro na Nuvem (Modo Local)");
-  }
-}
-
-const _origSetItem = localStorage.setItem.bind(localStorage);
-localStorage.setItem = function(key, value) {
-  _origSetItem(key, value);
-  if (isApplyingRemoteUpdate || !rtdb) return;
-  if (key.includes("estoque") || key.includes("planalto")) {
-    rtdb.ref(RTDB_NODE).set({
-      payload: value,
-      updatedAt: Date.now()
-    }).catch((e) => {
-      console.warn("Aguardando conexão para sincronizar:", e.message);
-    });
-  }
-};
-
-// =========================================================
 // CARTÕES COMPACTOS NO CELULAR (ESPELHO DA TABELA DO TURNO)
 // =========================================================
 function sincronizarCartoesMobileComTabela() {
