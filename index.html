@@ -2545,6 +2545,11 @@ var syncReady = false;
 var syncPending = false;
 var lastRemoteStateJson = "";
 var cloudConnected = false;
+// Controle de gravações: impede que envios simultâneos e ecos do Firebase
+// façam uma versão antiga sobrescrever uma alteração mais recente.
+var cloudWriteInFlight = false;
+var cloudWritePayloads = [];
+var localStateVersion = 0;
 var cloudStateRef = fbDb.ref("postoPlanaltoEstoque");
 
 function atualizarBadgeNuvem(online, texto) {
@@ -2598,6 +2603,14 @@ function enviarEstadoParaNuvem() {
     return;
   }
 
+  // Mantém apenas uma gravação ativa. Se houver novas alterações durante
+  // o envio, uma segunda gravação será feita com o estado mais recente.
+  if (cloudWriteInFlight) {
+    syncPending = true;
+    atualizarStatusConexaoNuvem(cloudConnected);
+    return;
+  }
+
   var payload = JSON.stringify(state);
   if (payload === lastRemoteStateJson) {
     syncPending = false;
@@ -2605,15 +2618,32 @@ function enviarEstadoParaNuvem() {
     return;
   }
 
+  var versionAtStart = localStateVersion;
+  cloudWriteInFlight = true;
+  cloudWritePayloads.push(payload);
   syncPending = true;
   atualizarStatusConexaoNuvem(cloudConnected);
+
   cloudStateRef.set(JSON.parse(payload)).then(function() {
     lastRemoteStateJson = payload;
-    syncPending = false;
-    atualizarStatusConexaoNuvem(cloudConnected);
+    cloudWriteInFlight = false;
+    cloudWritePayloads = cloudWritePayloads.filter(function(item) { return item !== payload; });
+
+    // Não marcar como sincronizado se o usuário alterou algo enquanto
+    // a gravação anterior ainda estava sendo processada.
+    var currentPayload = JSON.stringify(state);
+    if (versionAtStart !== localStateVersion || currentPayload !== payload) {
+      syncPending = true;
+      enviarEstadoParaNuvem();
+    } else {
+      syncPending = false;
+      atualizarStatusConexaoNuvem(cloudConnected);
+    }
   }).catch(function(err) {
+    cloudWriteInFlight = false;
+    cloudWritePayloads = cloudWritePayloads.filter(function(item) { return item !== payload; });
     syncPending = true;
-    atualizarBadgeNuvem(false, "Falha ao sincronizar • dados mantidos no aparelho");
+    atualizarBadgeNuvem(false, "Falha ao sincronizar • alterações mantidas neste aparelho");
     console.error("Erro ao enviar dados para a nuvem:", err);
   });
 }
@@ -2653,9 +2683,29 @@ function iniciarSincroniaTempoReal() {
 
     var remoteData = snapshot.val();
     if (remoteData && Array.isArray(remoteData.products)) {
+      var remoteNormalized = normalizarEstadoRecebido(remoteData);
+      var remoteJson = JSON.stringify(remoteNormalized);
+
+      // O Firebase devolve ao próprio aparelho os valores que ele acabou
+      // de gravar. Esse eco não deve renderizar/substituir o estado local.
+      if (cloudWritePayloads.indexOf(remoteJson) !== -1 || remoteJson === lastRemoteStateJson) {
+        syncReady = true;
+        atualizarStatusConexaoNuvem(cloudConnected);
+        return;
+      }
+
+      // Se há alterações locais aguardando envio, não descartar essas
+      // alterações por causa de uma leitura remota que chegou no meio do processo.
+      if (syncPending || cloudWriteInFlight) {
+        syncReady = true;
+        atualizarStatusConexaoNuvem(cloudConnected);
+        enviarEstadoParaNuvem();
+        return;
+      }
+
       isRemoteUpdate = true;
       try {
-        state = normalizarEstadoRecebido(remoteData);
+        state = remoteNormalized;
         sanitizeNumericCategories();
         lastRemoteStateJson = JSON.stringify(state);
         try {
@@ -2700,6 +2750,7 @@ fbAuth.onAuthStateChanged(function(user) {
 });
 
 function saveState() {
+  localStateVersion++;
   var serialized = "";
   try {
     serialized = JSON.stringify(state);
@@ -2722,10 +2773,13 @@ function manualSave() {
   saveState();
   var toast = document.getElementById("saveToast");
   if (toast) {
+    toast.textContent = (fbAuth.currentUser && (!cloudConnected || !syncReady || syncPending || cloudWriteInFlight))
+      ? "Alterações salvas neste aparelho. Sincronização pendente."
+      : "Dados salvos com sucesso!";
     toast.classList.remove("hidden");
     setTimeout(function() {
       toast.classList.add("hidden");
-    }, 2500);
+    }, 3000);
   }
 }
 
