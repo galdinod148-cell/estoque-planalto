@@ -847,6 +847,47 @@ label {
         </div>
       </div>
 
+      <div class="card" style="border-left:5px solid #d97706;">
+        <div class="card-header">
+          <div>
+            <h3>Ajuste de Vitrine (sem registrar como venda)</h3>
+            <small style="color:var(--muted);">Use para corrigir erro de contagem, perda ou outra divergência. A quantidade será baixada somente da Vitrine e ficará registrada com motivo, operador, data e turno.</small>
+          </div>
+        </div>
+        <div class="form-row" style="align-items:flex-end;">
+          <div class="form-group" style="flex:2;min-width:220px;">
+            <label>Buscar / Selecionar Produto</label>
+            <input type="text" id="ajusteVitrineSearch" placeholder="Digite nome ou código..." oninput="populateAjusteVitrineSelect()" style="margin-bottom:6px;">
+            <select id="ajusteVitrineProdSelect" onchange="syncAjusteVitrineStock()"></select>
+          </div>
+          <div class="form-group" style="max-width:150px;">
+            <label>Vitrine Atual</label>
+            <input type="text" id="ajusteVitrineAtual" readonly style="background:#f1f5f9;font-weight:bold;">
+          </div>
+          <div class="form-group" style="max-width:130px;">
+            <label>Quantidade da Baixa</label>
+            <input type="number" id="ajusteVitrineQty" min="1" step="1" placeholder="Ex: 1">
+          </div>
+          <div class="form-group" style="min-width:170px;">
+            <label>Motivo</label>
+            <select id="ajusteVitrineMotivo">
+              <option value="Erro de contagem">Erro de contagem</option>
+              <option value="Produto danificado">Produto danificado</option>
+              <option value="Perda / avaria">Perda / avaria</option>
+              <option value="Outro ajuste">Outro ajuste</option>
+            </select>
+          </div>
+          <div class="form-group" style="flex:1;min-width:180px;">
+            <label>Observação (opcional)</label>
+            <input type="text" id="ajusteVitrineObs" placeholder="Detalhe do ajuste...">
+          </div>
+          <button type="button" class="btn-warning" onclick="registrarAjusteVitrine()">Registrar Baixa</button>
+        </div>
+        <div id="ajusteVitrineStatus" style="font-size:.85rem;color:var(--muted);margin:4px 0 10px;"></div>
+        <h4 style="margin:10px 0 6px;">Últimos ajustes de Vitrine</h4>
+        <div id="ajusteVitrineHistorico" class="table-responsive"></div>
+      </div>
+
       <div class="card">
         <div class="card-header">
           <div>
@@ -3104,6 +3145,7 @@ function fecharTurno(t) {
       inVal: sp["inT" + t],
       repVal: rTurno,
       sellVal: vTurno,
+      ajusteVal: Number(sp["adjT" + t]) || 0,
       outVal: sp[outKey],
       diffIn: sc.diffIn,
       diffOut: sc.diffOut,
@@ -3168,8 +3210,8 @@ function fecharTurno(t) {
       prod._baseEntrada = Number(prod.stockEntrada) || 0;
       prod._baseVitrine = prod.stockVitrine;
 
-      prod.inT1 = ""; prod.repT1 = 0; prod.sellT1 = 0; prod.outT1 = "";
-      prod.inT2 = ""; prod.repT2 = 0; prod.sellT2 = 0; prod.outT2 = "";
+      prod.inT1 = ""; prod.repT1 = 0; prod.sellT1 = 0; prod.adjT1 = 0; prod.outT1 = "";
+      prod.inT2 = ""; prod.repT2 = 0; prod.sellT2 = 0; prod.adjT2 = 0; prod.outT2 = "";
     }
 
     state.history.unshift({
@@ -3455,6 +3497,7 @@ function openTab(tabId, btnEl) {
 }
 
 function recalculateStocksFromDay() {
+  if (!Array.isArray(state.vitrineAdjustments)) state.vitrineAdjustments = [];
   for (var i = 0; i < state.products.length; i++) {
     var p = state.products[i];
     var baseEntrada = Number(p._baseEntrada !== undefined ? p._baseEntrada : p.stockEntrada) || 0;
@@ -3463,13 +3506,16 @@ function recalculateStocksFromDay() {
     if (p._baseEntrada === undefined) p._baseEntrada = baseEntrada;
     if (p._baseVitrine === undefined) p._baseVitrine = baseVitrine;
 
+    if (p.adjT1 === undefined || p.adjT1 === null) p.adjT1 = 0;
+    if (p.adjT2 === undefined || p.adjT2 === null) p.adjT2 = 0;
     var totalRep = (Number(p.repT1) || 0) + (Number(p.repT2) || 0);
     var totalSell = (Number(p.sellT1) || 0) + (Number(p.sellT2) || 0);
+    var totalAjustes = (Number(p.adjT1) || 0) + (Number(p.adjT2) || 0);
 
     var novoEntrada = baseEntrada - totalRep;
     if (novoEntrada < 0) novoEntrada = 0;
 
-    var novoVitrine = baseVitrine + totalRep - totalSell;
+    var novoVitrine = baseVitrine + totalRep - totalSell - totalAjustes;
     if (novoVitrine < 0) novoVitrine = 0;
 
     p.stockEntrada = novoEntrada;
@@ -3483,7 +3529,7 @@ function calcProductTurn(p, t) {
 
   var esperadoEntrada = baseVitrine;
   if (t === 2) {
-    var espPosT1 = baseVitrine + (Number(p.repT1) || 0) - (Number(p.sellT1) || 0);
+    var espPosT1 = baseVitrine + (Number(p.repT1) || 0) - (Number(p.sellT1) || 0) - (Number(p.adjT1) || 0);
     esperadoEntrada = (p.outT1 !== "" && p.outT1 !== null) ? Number(p.outT1) : espPosT1;
   }
 
@@ -3500,7 +3546,8 @@ function calcProductTurn(p, t) {
   var baseTurno = hasIn ? entrada : esperadoEntrada;
   var rep = Number(p[repKey]) || 0;
   var sell = Number(p[sellKey]) || 0;
-  var esperadoSaida = baseTurno + rep - sell;
+  var ajusteTurno = Number(p["adjT" + t]) || 0;
+  var esperadoSaida = baseTurno + rep - sell - ajusteTurno;
 
   var hasOut = !p.noCount && p[outKey] !== "" && p[outKey] !== null;
   var saida = hasOut ? Number(p[outKey]) : null;
@@ -3515,6 +3562,7 @@ function calcProductTurn(p, t) {
     moneyIn: moneyIn,
     rep: rep,
     sell: sell,
+    ajuste: ajusteTurno,
     esperadoSaida: esperadoSaida,
     hasOut: hasOut,
     saida: saida,
@@ -4293,6 +4341,8 @@ function renderAdminSections() {
   }
   document.getElementById("catListAdmin").innerHTML = catHtml;
   populateCompraSelect();
+  populateAjusteVitrineSelect();
+  renderHistoricoAjustesVitrine();
   document.getElementById("newProdCat").innerHTML = selectHtml;
 
   var grandTotalValor = 0;
@@ -4549,6 +4599,84 @@ function deleteHistory(idx) {
   renderHistorico();
 }
 
+function getTurnoAbertoParaAjuste() {
+  for (var t = 1; t <= 2; t++) {
+    if (state.shiftsState[t] && state.shiftsState[t].status === "open") return t;
+  }
+  return null;
+}
+
+function populateAjusteVitrineSelect(forceId) {
+  var sel = document.getElementById("ajusteVitrineProdSelect");
+  if (!sel) return;
+  var filterEl = document.getElementById("ajusteVitrineSearch");
+  var q = filterEl ? normalizeStr(filterEl.value) : "";
+  var prev = forceId !== undefined ? String(forceId) : sel.value;
+  var produtos = state.products.filter(function(p) {
+    return !q || normalizeStr(p.name).indexOf(q) !== -1 || String(p.barcode || "").toLowerCase().indexOf(q) !== -1;
+  });
+  sel.innerHTML = produtos.map(function(p) {
+    return '<option value="' + p.id + '">' + (p.barcode ? '[' + p.barcode + '] ' : '') + p.name + ' — ' + (Number(p.stockVitrine) || 0) + ' un na Vitrine</option>';
+  }).join("") || '<option value="">Nenhum produto encontrado</option>';
+  if (prev && Array.from(sel.options).some(function(o) { return o.value === prev; })) sel.value = prev;
+  syncAjusteVitrineStock();
+}
+
+function syncAjusteVitrineStock() {
+  var sel = document.getElementById("ajusteVitrineProdSelect");
+  var atual = document.getElementById("ajusteVitrineAtual");
+  var status = document.getElementById("ajusteVitrineStatus");
+  if (!sel || !atual) return;
+  var p = state.products.find(function(item) { return Number(item.id) === Number(sel.value); });
+  atual.value = p ? (Number(p.stockVitrine) || 0) + ' un' : '-';
+  var t = getTurnoAbertoParaAjuste();
+  if (status) status.textContent = t ? ('Ajuste será lançado no Turno ' + t + '.') : 'Não há turno aberto. Abra o turno antes de registrar um ajuste.';
+}
+
+function renderHistoricoAjustesVitrine() {
+  var box = document.getElementById("ajusteVitrineHistorico");
+  if (!box) return;
+  var lista = Array.isArray(state.vitrineAdjustments) ? state.vitrineAdjustments.slice(0, 20) : [];
+  if (!lista.length) { box.innerHTML = '<small style="color:var(--muted);">Nenhum ajuste de Vitrine registrado ainda.</small>'; return; }
+  var rows = lista.map(function(a) {
+    return '<tr><td>' + (a.date || '-') + '</td><td>' + (a.productName || '-') + (a.barcode ? '<br><small>' + a.barcode + '</small>' : '') + '</td><td><strong>-' + a.qty + ' un</strong></td><td>' + (a.reason || '-') + (a.note ? '<br><small>' + a.note + '</small>' : '') + '</td><td>Turno ' + a.shift + '</td><td>' + (a.operator || '-') + '</td></tr>';
+  }).join('');
+  box.innerHTML = '<table><thead><tr><th>Data/Hora</th><th>Produto</th><th>Baixa</th><th>Motivo / Observação</th><th>Turno</th><th>Operador</th></tr></thead><tbody>' + rows + '</tbody></table>';
+}
+
+function registrarAjusteVitrine() {
+  if (!currentUser || currentUser.role !== "admin") { alert('Somente o ADM pode registrar ajuste de Vitrine.'); return; }
+  var sel = document.getElementById('ajusteVitrineProdSelect');
+  var qtyEl = document.getElementById('ajusteVitrineQty');
+  var reasonEl = document.getElementById('ajusteVitrineMotivo');
+  var noteEl = document.getElementById('ajusteVitrineObs');
+  var id = sel ? Number(sel.value) : 0;
+  var qty = qtyEl ? Number(qtyEl.value) : NaN;
+  var t = getTurnoAbertoParaAjuste();
+  var p = state.products.find(function(item) { return Number(item.id) === id; });
+  if (!p) { alert('Selecione um produto válido.'); return; }
+  if (!Number.isInteger(qty) || qty <= 0) { alert('Informe uma quantidade inteira maior que zero.'); return; }
+  if (!t) { alert('Não há turno aberto. Abra o turno antes de registrar o ajuste.'); return; }
+  var saldo = Number(p.stockVitrine) || 0;
+  if (qty > saldo) { alert('A quantidade da baixa (' + qty + ') é maior que o saldo atual da Vitrine (' + saldo + ').'); return; }
+  var motivo = reasonEl ? reasonEl.value : 'Outro ajuste';
+  var obs = noteEl ? noteEl.value.trim() : '';
+  if (!confirm('Confirmar baixa de ' + qty + ' unidade(s) de ' + p.name + ' na Vitrine?\nMotivo: ' + motivo + '\nEssa movimentação NÃO será registrada como venda.')) return;
+  var key = 'adjT' + t;
+  p[key] = (Number(p[key]) || 0) + qty;
+  if (!Array.isArray(state.vitrineAdjustments)) state.vitrineAdjustments = [];
+  state.vitrineAdjustments.unshift({
+    id: Date.now(), productId: p.id, productName: p.name, barcode: p.barcode || '',
+    qty: qty, reason: motivo, note: obs, shift: t, operator: currentUser.name || 'ADM', date: nowDateTimeBR()
+  });
+  recalculateStocksFromDay();
+  if (qtyEl) qtyEl.value = '';
+  if (noteEl) noteEl.value = '';
+  manualSave();
+  renderAll();
+  alert('Ajuste registrado! A Vitrine de ' + p.name + ' foi reduzida em ' + qty + ' unidade(s). Nenhuma venda foi lançada.');
+}
+
 function populateCompraSelect(forceId) {
   var sel = document.getElementById("compraProdSelect");
   if (!sel) return;
@@ -4676,8 +4804,8 @@ function addProduct() {
     stockVitrine: stockVitrine,
     _baseEntrada: stockEntrada,
     _baseVitrine: stockVitrine,
-    inT1: "", repT1: 0, sellT1: 0, outT1: "",
-    inT2: "", repT2: 0, sellT2: 0, outT2: "",
+    inT1: "", repT1: 0, sellT1: 0, adjT1: 0, outT1: "",
+    inT2: "", repT2: 0, sellT2: 0, adjT2: 0, outT2: "",
   });
   document.getElementById("newProdName").value = "";
   document.getElementById("newProdBarcode").value = "";
@@ -4697,7 +4825,8 @@ function editStockDirect(id, field, val) {
       if (field === "stockEntrada") {
         p._baseEntrada = cleanVal + sumRep;
       } else if (field === "stockVitrine") {
-        p._baseVitrine = cleanVal + sumSell - sumRep;
+        var sumAjustes = (Number(p.adjT1) || 0) + (Number(p.adjT2) || 0);
+        p._baseVitrine = cleanVal + sumSell + sumAjustes - sumRep;
       }
       break;
     }
@@ -4753,8 +4882,8 @@ function novoDia() {
     prod.stockVitrine = Math.max(0, vitFinal);
     prod._baseEntrada = Number(prod.stockEntrada) || 0;
     prod._baseVitrine = prod.stockVitrine;
-    prod.inT1 = ""; prod.repT1 = 0; prod.sellT1 = 0; prod.outT1 = "";
-    prod.inT2 = ""; prod.repT2 = 0; prod.sellT2 = 0; prod.outT2 = "";
+    prod.inT1 = ""; prod.repT1 = 0; prod.sellT1 = 0; prod.adjT1 = 0; prod.outT1 = "";
+    prod.inT2 = ""; prod.repT2 = 0; prod.sellT2 = 0; prod.adjT2 = 0; prod.outT2 = "";
   }
 
   state.shiftsState = {
