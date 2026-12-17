@@ -659,6 +659,11 @@ label {
           </div>
           <button type="button" class="btn-primary" onclick="salvarNomeOperadorTurno()">Salvar nome do operador</button>
         </div>
+        <div id="caixaAjustesVitrineAviso" class="hidden" style="padding:12px;margin:10px 0;background:#3b2f12;border:1px solid #d4af37;border-radius:8px;color:#fde68a;">
+          <strong>ATENÇÃO — AJUSTE DE VITRINE PELO ADM</strong>
+          <div id="caixaAjustesVitrineLista" style="margin-top:6px;font-size:.88rem;"></div>
+          <small style="display:block;margin-top:8px;color:#fef3c7;">Este ajuste não é venda. A Contagem Inicial permanece como foi lançada; o ajuste aparece separado e já é considerado no Previsto Final.</small>
+        </div>
         <div class="cat-bar" id="catBar-caixa"></div>
         <div class="table-responsive">
           <table>
@@ -3665,9 +3670,39 @@ function salvarNomeOperadorTurno() {
   alert("Nome do operador salvo no Turno " + t + ".");
 }
 
+function renderAvisosAjusteVitrineNoCaixa(t) {
+  var painel = document.getElementById("caixaAjustesVitrineAviso");
+  var listaEl = document.getElementById("caixaAjustesVitrineLista");
+  if (!painel || !listaEl) return;
+
+  var ajustes = Array.isArray(state.vitrineAdjustments)
+    ? state.vitrineAdjustments.filter(function(a) { return Number(a.shift) === Number(t); })
+    : [];
+
+  if (!ajustes.length) {
+    painel.classList.add("hidden");
+    listaEl.innerHTML = "";
+    return;
+  }
+
+  listaEl.innerHTML = ajustes.map(function(a) {
+    var produto = String(a.productName || "Produto");
+    var motivo = String(a.reason || "Ajuste");
+    var obs = a.note ? " — " + String(a.note) : "";
+    return '<div style="padding:6px 0;border-top:1px solid rgba(253,230,138,.25);">' +
+      '<strong>' + produto + '</strong>: baixa de <strong>' + Number(a.qty || 0) +
+      ' un</strong> (' + motivo + ')' + obs +
+      ' • ' + (a.date || "") + ' • Registrado por: ' + (a.operator || "ADM") +
+      '</div>';
+  }).join("");
+
+  painel.classList.remove("hidden");
+}
+
 function renderCaixaTurno() {
   if (!currentUser || currentUser.role !== "caixa") return;
   var t = activeShift;
+  renderAvisosAjusteVitrineNoCaixa(t);
   var editable = isShiftEditable(t);
   var disAttr = editable ? "" : " disabled";
 
@@ -4468,7 +4503,24 @@ function renderHistorico() {
     return;
   }
   var html = "";
-  for (var i = 0; i < state.history.length; i++) {
+  // Evita exibir duas vezes o mesmo turno na mesma data.
+  // Mantém o registro mais recente na tela e preserva todos os dados originais.
+  var indicesHistoricoVisiveis = [];
+  var turnosJaExibidos = {};
+  for (var ix = 0; ix < state.history.length; ix++) {
+    var registro = state.history[ix];
+    if (registro && registro.type === "turno") {
+      var dataRegistro = String(registro.date || "").match(/(\d{2}\/\d{2}\/\d{4})/);
+      var diaRegistro = dataRegistro ? dataRegistro[1] : String(registro.date || "");
+      var numeroTurno = Number(registro.turnNum || String(registro.shift || "").replace(/\D/g, ""));
+      var chaveTurno = diaRegistro + "|T" + numeroTurno;
+      if (turnosJaExibidos[chaveTurno]) continue;
+      turnosJaExibidos[chaveTurno] = true;
+    }
+    indicesHistoricoVisiveis.push(ix);
+  }
+  for (var vi = 0; vi < indicesHistoricoVisiveis.length; vi++) {
+    var i = indicesHistoricoVisiveis[vi];
     var h = state.history[i];
     var isExpanded = (expandedHistoryIdx === i);
     var isTurno = (h.type === "turno");
@@ -5349,6 +5401,7 @@ function renderAll() {
   try { renderVendidos(); } catch (e) {}
   try { renderDivergencias(); } catch (e) {}
   try { renderAdminSections(); } catch (e) {}
+  try { renderHistoricoAjustesVitrine(); } catch (e) {}
   try { renderHistorico(); } catch (e) {}
 }
 
