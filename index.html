@@ -676,7 +676,82 @@ label {
  #tab-caixa-turno .turn-category-card small{font-size:.63rem;}
 }
 
+
+  /* Organização por categorias da área Produtos e Catálogo */
+  #adminProductCategoryNav { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin:0 0 14px; }
+  .adm-prod-cat-btn { display:flex; align-items:center; gap:9px; justify-content:flex-start; min-height:58px; padding:10px 12px; border:1px solid var(--border); border-radius:11px; background:#fff; color:var(--text); text-align:left; }
+  .adm-prod-cat-btn .adm-prod-cat-icon { font-size:1.35rem; }
+  .adm-prod-cat-btn .adm-prod-cat-label { display:block; font-size:.9rem; font-weight:700; }
+  .adm-prod-cat-btn .adm-prod-cat-sub { display:block; margin-top:2px; font-size:.72rem; color:var(--muted); font-weight:400; }
+  .adm-prod-cat-btn.active { border:2px solid var(--primary); background:#eff6ff; color:#1e40af; }
+  #adminProductCategoryCaption { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:0 0 12px; padding:9px 11px; border-radius:9px; background:#f8fafc; color:var(--muted); font-size:.84rem; }
+  #tab-produtos .adm-product-section { scroll-margin-top:10px; }
+  #tab-produtos .card-header h3 { line-height:1.3; }
+  #tab-produtos .form-group { min-width:0; }
+  #tab-produtos .table-responsive { border:1px solid #e2e8f0; border-radius:8px; }
+  @media (min-width:700px) { #adminProductCategoryNav { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+  @media (max-width:520px) {
+    #tab-produtos .summary-totals { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    #tab-produtos .summary-totals .total-box { min-width:0 !important; padding:10px !important; }
+    #tab-produtos .summary-totals .total-box:first-child { grid-column:1 / -1; }
+    #tab-produtos .summary-totals strong { font-size:1.12rem !important; }
+    #adminProductCategoryCaption { align-items:flex-start; flex-direction:column; }
+  }
+
 </style>
+
+<style id="diaria-organizada-style">
+#tab-planilha-diaria .card { overflow:hidden; }
+#tab-planilha-diaria .card-header { align-items:flex-start; gap:14px; }
+#tab-planilha-diaria .card-header > div:first-child { min-width:0; }
+#tab-planilha-diaria .card-header h3 { margin-bottom:6px; }
+#tab-planilha-diaria .card-header > div:last-child { display:flex; flex-wrap:wrap; gap:8px; }
+#tab-planilha-diaria .card-header button,
+#tab-planilha-diaria .card-header label { min-height:42px; display:inline-flex; align-items:center; justify-content:center; padding:9px 13px; border-radius:10px; }
+.diaria-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:14px 0; }
+.diaria-kpi { min-width:0; padding:12px; border:1px solid var(--border,#ddd); border-radius:12px; background:var(--card,#fff); display:flex; flex-direction:column; gap:5px; }
+.diaria-kpi small { color:var(--muted,#666); font-size:.76rem; }
+.diaria-kpi strong { font-size:1.08rem; overflow-wrap:anywhere; }
+#catBar-diaria { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0; }
+#catBar-diaria .search-input { flex:1 1 220px; min-width:180px; min-height:42px; }
+#catBar-diaria .filter-check { display:flex; align-items:center; gap:6px; min-height:40px; }
+.diaria-mobile-cards { display:none; }
+.diaria-product-card { border:1px solid var(--border,#ddd); border-radius:12px; padding:12px; background:var(--card,#fff); min-width:0; }
+.diaria-product-card.is-blocked { border-style:dashed; opacity:.88; }
+.diaria-product-head { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+.diaria-product-head > div { min-width:0; display:flex; flex-direction:column; gap:4px; }
+.diaria-product-head strong { overflow-wrap:anywhere; }
+.diaria-product-head small,.diaria-stock-grid small,.diaria-turn-grid small { color:var(--muted,#666); font-size:.73rem; }
+.diaria-status { font-size:.72rem; padding:4px 7px; border-radius:20px; background:rgba(34,150,90,.12); white-space:nowrap; }
+.diaria-stock-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin-top:12px; }
+.diaria-stock-grid > div,.diaria-turn-grid > div { display:flex; flex-direction:column; gap:4px; min-width:0; padding:8px; border-radius:9px; background:var(--surface-secondary,rgba(127,127,127,.08)); }
+.diaria-stock-grid strong,.diaria-turn-grid strong { font-size:.86rem; overflow-wrap:anywhere; }
+.diaria-turn-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin-top:8px; }
+.diaria-turn-grid strong { font-size:.75rem; font-weight:600; }
+.diaria-sales-line { display:flex; align-items:center; gap:8px; margin-top:10px; padding-top:9px; border-top:1px solid var(--border,#ddd); font-size:.82rem; }
+.diaria-sales-line span { color:var(--muted,#666); margin-right:auto; }
+.diaria-sales-line strong { white-space:nowrap; }
+.diaria-empty { padding:18px !important; text-align:center; color:var(--muted,#666); }
+@media (max-width:700px) {
+  #tab-planilha-diaria .card { padding:12px !important; }
+  #tab-planilha-diaria .card-header { flex-direction:column !important; }
+  #tab-planilha-diaria .card-header > div:last-child { display:grid; grid-template-columns:1fr 1fr; width:100%; }
+  #tab-planilha-diaria .card-header > div:last-child > * { width:100%; min-width:0; font-size:.78rem; text-align:center; }
+  #tab-planilha-diaria .card-header > div:last-child label { grid-column:1 / -1; }
+  .diaria-summary { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:12px 0; }
+  .diaria-kpi { padding:10px; }
+  .diaria-kpi strong { font-size:1rem; }
+  #catBar-diaria { gap:7px; }
+  #catBar-diaria .search-input { flex:1 1 100%; width:100%; min-width:0; order:-1; }
+  #catBar-diaria .filter-check { font-size:.8rem; }
+  .diaria-desktop-table { display:none !important; }
+  .diaria-mobile-cards { display:grid; grid-template-columns:1fr; gap:9px; margin-top:10px; }
+}
+@media (min-width:701px) {
+  .diaria-mobile-cards { display:none !important; }
+}
+</style>
+
 </head>
 <body>
 <!-- TELA DE LOGIN NA NUVEM (SINCRONIA 9 APARELHOS) -->
@@ -869,8 +944,10 @@ label {
             <button type="button" class="btn-success" onclick="manualSave()">Salvar Planilha</button>
           </div>
         </div>
+        <div id="diariaResumo" class="diaria-summary" aria-live="polite"></div>
         <div class="cat-bar" id="catBar-diaria"></div>
-        <div class="table-responsive">
+        <div class="diaria-mobile-cards" id="diariaMobileCards"></div>
+        <div class="table-responsive diaria-desktop-table">
           <table>
             <thead>
               <tr>
@@ -978,7 +1055,16 @@ label {
         </div>
       </div>
 
-      <div class="card" style="border-left:5px solid #16a34a;">
+      <div id="adminProductCategoryNav" aria-label="Categorias de Produtos e Catálogo">
+        <button type="button" class="adm-prod-cat-btn active" data-admin-prod-category="overview" onclick="setAdminProductCategory('overview', this)"><span class="adm-prod-cat-icon">📊</span><span><span class="adm-prod-cat-label">Resumo</span><span class="adm-prod-cat-sub">Visão geral do catálogo</span></span></button>
+        <button type="button" class="adm-prod-cat-btn" data-admin-prod-category="movement" onclick="setAdminProductCategory('movement', this)"><span class="adm-prod-cat-icon">📦</span><span><span class="adm-prod-cat-label">Movimentações</span><span class="adm-prod-cat-sub">Compras e ajustes da vitrine</span></span></button>
+        <button type="button" class="adm-prod-cat-btn" data-admin-prod-category="sheets" onclick="setAdminProductCategory('sheets', this)"><span class="adm-prod-cat-icon">📄</span><span><span class="adm-prod-cat-label">Planilhas</span><span class="adm-prod-cat-sub">Cadastro e entrada de mercadorias</span></span></button>
+        <button type="button" class="adm-prod-cat-btn" data-admin-prod-category="registration" onclick="setAdminProductCategory('registration', this)"><span class="adm-prod-cat-icon">➕</span><span><span class="adm-prod-cat-label">Cadastro</span><span class="adm-prod-cat-sub">Novo produto e categorias</span></span></button>
+        <button type="button" class="adm-prod-cat-btn" data-admin-prod-category="catalog" onclick="setAdminProductCategory('catalog', this)"><span class="adm-prod-cat-icon">🔎</span><span><span class="adm-prod-cat-label">Catálogo</span><span class="adm-prod-cat-sub">Pesquisar e editar produtos</span></span></button>
+      </div>
+      <div id="adminProductCategoryCaption"><span id="adminProductCategoryTitle">Resumo do catálogo</span><span>Selecione uma categoria para abrir suas ferramentas.</span></div>
+
+      <div class="card adm-product-section" id="admProdCompra" style="border-left:5px solid #16a34a;">
         <div class="card-header">
           <div>
             <h3>Lançar Compra no Estoque (Sem Mexer na Vitrine)</h3>
@@ -1015,7 +1101,7 @@ label {
         </div>
       </div>
 
-      <div class="card" style="border-left:5px solid #d97706;">
+      <div class="card adm-product-section" id="admProdAjuste" style="border-left:5px solid #d97706;">
         <div class="card-header">
           <div>
             <h3>Ajuste de Vitrine (sem registrar como venda)</h3>
@@ -1080,7 +1166,7 @@ label {
         <div id="ajusteVitrineHistorico" class="table-responsive"></div>
       </div>
 
-      <div class="card">
+      <div class="card adm-product-section" id="admProdPlanilhas">
         <div class="card-header">
           <div>
             <h3>Planilhas de Cadastro e Entrada de Mercadorias</h3>
@@ -1116,7 +1202,7 @@ label {
         </div>
       </div>
 
-      <div class="card">
+      <div class="card adm-product-section" id="admProdHistoricoEntradas">
         <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
           <div>
             <h3 style="margin:0;">Histórico de entradas de mercadorias</h3>
@@ -1129,7 +1215,7 @@ label {
         </div>
       </div>
 
-      <div class="card">
+      <div class="card adm-product-section" id="admProdCategorias">
         <div class="card-header">
           <h3>Gerenciar Áreas / Categorias</h3>
         </div>
@@ -1143,7 +1229,7 @@ label {
         <div id="catListAdmin" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
       </div>
 
-      <div class="card">
+      <div class="card adm-product-section" id="admProdCadastro">
         <div class="card-header">
           <h3>Cadastrar Novo Produto (Entra no Estoque de Entrada)</h3>
           <button type="button" class="btn-primary" onclick="abrirScanner('newProd')">Ler Código na Câmera</button>
@@ -1177,7 +1263,7 @@ label {
         </div>
       </div>
 
-      <div class="card">
+      <div class="card adm-product-section" id="admProdBusca">
         <div class="card-header">
           <h3>Buscar Produto no Estoque & Filtrar Bloqueios</h3>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
@@ -1190,7 +1276,7 @@ label {
         </div>
       </div>
 
-      <div id="adminCategoriesProductsContainer"></div>
+      <div id="adminCategoriesProductsContainer" class="adm-product-section"></div>
     </div>
 
     <div id="tab-usuarios" class="tab-content hidden">
@@ -3630,6 +3716,7 @@ function openTab(tabId, btnEl) {
     }
   }
   renderAll();
+  if (tabId === "produtos") setAdminProductCategory(adminProductCategory, null);
 }
 
 function showAdminDashboard() {
@@ -4495,6 +4582,39 @@ function copiarResumoWhatsApp() {
   navigator.clipboard.writeText(txt).then(function() { alert("Resumo copiado!"); });
 }
 
+
+var adminProductCategory = "overview";
+function setAdminProductCategory(category, button) {
+  adminProductCategory = category || "overview";
+  var groups = {
+    overview: [],
+    movement: ["admProdCompra", "admProdAjuste"],
+    sheets: ["admProdPlanilhas", "admProdHistoricoEntradas"],
+    registration: ["admProdCadastro", "admProdCategorias"],
+    catalog: ["admProdBusca", "adminCategoriesProductsContainer"]
+  };
+  var allIds = ["admProdCompra", "admProdAjuste", "admProdPlanilhas", "admProdHistoricoEntradas", "admProdCadastro", "admProdCategorias", "admProdBusca", "adminCategoriesProductsContainer"];
+  allIds.forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.classList.toggle("hidden", (groups[adminProductCategory] || []).indexOf(id) === -1);
+  });
+  var labels = {
+    overview: "Resumo do catálogo",
+    movement: "Movimentações · Compras e ajustes da vitrine",
+    sheets: "Planilhas · Cadastro e entrada de mercadorias",
+    registration: "Cadastro · Produtos e áreas",
+    catalog: "Catálogo · Pesquisa, edição e bloqueios"
+  };
+  var title = document.getElementById("adminProductCategoryTitle");
+  if (title) title.textContent = labels[adminProductCategory] || labels.overview;
+  var nav = document.getElementById("adminProductCategoryNav");
+  if (nav) nav.querySelectorAll(".adm-prod-cat-btn").forEach(function(btn) {
+    btn.classList.toggle("active", btn.getAttribute("data-admin-prod-category") === adminProductCategory);
+  });
+  var caption = document.getElementById("adminProductCategoryCaption");
+  if (caption) caption.lastElementChild.textContent = adminProductCategory === "overview" ? "Escolha uma categoria abaixo para acessar as ferramentas." : "Use as ferramentas desta categoria; as demais ficam recolhidas.";
+}
+
 function renderAdminSections() {
   if (!currentUser || currentUser.role !== "admin") return;
 
@@ -4688,24 +4808,39 @@ function renderHistorico() {
       } else if (isTurno) {
         var tRows = "";
         for (var j = 0; j < h.items.length; j++) {
-          var it = h.items[j];
+          var it = h.items[j] || {};
           var divParts = [];
+          // Compatibilidade: alguns fechamentos antigos podem não ter gravado
+          // diffIn/diffOut. Recalcula a diferença a partir dos valores salvos.
+          var inValNum = (it.inVal !== "" && it.inVal !== null && it.inVal !== undefined) ? Number(it.inVal) : null;
+          var outValNum = (it.outVal !== "" && it.outVal !== null && it.outVal !== undefined) ? Number(it.outVal) : null;
+          var inicialNum = Number(it.vitrineInicial) || 0;
+          var reposicaoNum = Number(it.repVal) || 0;
+          var vendasNum = Number(it.sellVal) || 0;
+          var ajusteNum = Number(it.ajusteVal) || 0;
+          var diffInHist = (it.diffIn !== undefined && it.diffIn !== null && it.diffIn !== "")
+            ? Number(it.diffIn) : (inValNum !== null ? inValNum - inicialNum : 0);
+          var baseFinalHist = inValNum !== null ? inValNum : inicialNum;
+          var esperadoFinalHist = baseFinalHist + reposicaoNum - vendasNum - ajusteNum;
+          var diffOutHist = (it.diffOut !== undefined && it.diffOut !== null && it.diffOut !== "")
+            ? Number(it.diffOut) : (outValNum !== null ? outValNum - esperadoFinalHist : 0);
           if (!it.noCount) {
-            if (it.diffIn) divParts.push("Conf: " + (it.diffIn > 0 ? "+" + it.diffIn : it.diffIn));
-            if (it.diffOut) divParts.push("Fech: " + (it.diffOut > 0 ? "+" + it.diffOut : it.diffOut));
+            if (diffInHist !== 0) divParts.push("Conf: " + (diffInHist > 0 ? "+" + diffInHist : diffInHist));
+            if (diffOutHist !== 0) divParts.push("Fech: " + (diffOutHist > 0 ? "+" + diffOutHist : diffOutHist));
           }
           var hasDiv = divParts.length > 0;
-          if ((it.totalUn || 0) === 0 && (it.repVal || 0) === 0 && !hasDiv && (it.inVal === "" || it.inVal === undefined) && (it.outVal === "" || it.outVal === undefined)) continue;
+          var totalUnHist = Number(it.totalUn) || 0;
+          if (totalUnHist === 0 && reposicaoNum === 0 && !hasDiv && inValNum === null && outValNum === null) continue;
 
           tRows += '<tr class="' + (hasDiv ? 'row-falta' : '') + '">' +
-            '<td><small>' + (it.barcode || "-") + '</small></td>' +
-            '<td><strong>' + it.name + '</strong></td>' +
-            '<td><small>' + it.category + '</small></td>' +
+            '<td><small>' + escapeHistoricoText(it.barcode || "-") + '</small></td>' +
+            '<td><strong>' + escapeHistoricoText(it.name || "Produto sem nome") + '</strong></td>' +
+            '<td><small>' + escapeHistoricoText(it.category || "-") + '</small></td>' +
             '<td><strong>' + (Number(it.stockEntrada) || 0) + ' un</strong></td>' +
-            '<td>' + (it.noCount ? "Bloq." : (it.inVal !== "" && it.inVal !== undefined ? it.inVal : it.vitrineInicial)) + '</td>' +
-            '<td>' + (it.repVal || 0) + ' un</td>' +
-            '<td><strong>' + (it.sellVal || 0) + ' un</strong></td>' +
-            '<td><strong>' + (it.noCount ? "-" : (it.outVal !== "" && it.outVal !== undefined ? it.outVal : it.vitrineFinal)) + '</strong></td>' +
+            '<td>' + (it.noCount ? "Bloq." : (inValNum !== null ? inValNum : inicialNum)) + '</td>' +
+            '<td>' + reposicaoNum + ' un</td>' +
+            '<td><strong>' + vendasNum + ' un</strong></td>' +
+            '<td><strong>' + (it.noCount ? "-" : (outValNum !== null ? outValNum : (Number(it.vitrineFinal) || esperadoFinalHist))) + '</strong></td>' +
             '<td><strong>' + formatBRL(it.totalVal || 0) + '</strong></td>' +
             '<td>' + (it.noCount ? '<span class="status-pill st-lock">Sem contagem</span>' : (hasDiv ? '<span class="status-pill st-falta">' + divParts.join(" | ") + '</span>' : '<span class="status-pill st-ok">OK</span>')) + '</td>' +
           '</tr>';
@@ -5523,50 +5658,71 @@ var diariaHideBlocked = false;
 function renderPlanilhaDiaria() {
   var tbody = document.getElementById("tbody-diaria");
   var catBar = document.getElementById("catBar-diaria");
+  var resumo = document.getElementById("diariaResumo");
+  var mobileCards = document.getElementById("diariaMobileCards");
   if (!tbody || !catBar) return;
 
-  var cats = ["Todos"].concat(state.categories);
+  var cats = ["Todos"].concat(state.categories || []);
   var catHtml = "";
   for (var c = 0; c < cats.length; c++) {
     var catName = cats[c];
-    catHtml += '<button type="button" class="cat-pill ' + (diariaCatFilter === catName ? 'active' : '') + '" onclick="diariaCatFilter=\'' + catName + '\'; renderPlanilhaDiaria();">' + catName + '</button>';
+    catHtml += '<button type="button" class="cat-pill ' + (diariaCatFilter === catName ? 'active' : '') + '" onclick="diariaCatFilter=' + JSON.stringify(catName) + '; renderPlanilhaDiaria();">' + catName + '</button>';
   }
-  catHtml += '<input type="text" class="search-input" placeholder="Buscar na planilha diária..." value="' + diariaSearch + '" oninput="diariaSearch=this.value; renderPlanilhaDiaria();">';
+  catHtml += '<input type="text" class="search-input" aria-label="Buscar produto" placeholder="Buscar por nome ou código..." value="' + String(diariaSearch).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;") + '" oninput="diariaSearch=this.value; renderPlanilhaDiaria();">';
   catHtml += '<label class="filter-check"><input type="checkbox" ' + (diariaHideBlocked ? 'checked' : '') + ' onchange="diariaHideBlocked=this.checked; renderPlanilhaDiaria();"> Ocultar bloqueados</label>';
   catBar.innerHTML = catHtml;
 
   var q = diariaSearch.trim().toLowerCase();
   var html = "";
+  var cardsHtml = "";
+  var visibleCount = 0;
+  var totalUnits = 0;
+  var totalValue = 0;
+  var currentDisplayUnits = 0;
 
   for (var i = 0; i < state.products.length; i++) {
     var p = state.products[i];
     if (diariaCatFilter !== "Todos" && p.category !== diariaCatFilter) continue;
     if (diariaHideBlocked && p.noCount) continue;
+    var productName = String(p.name || "");
+    var productCode = String(p.barcode || "");
     if (q !== "") {
-      var mName = p.name.toLowerCase().indexOf(q) !== -1;
-      var mCode = p.barcode && String(p.barcode).toLowerCase().indexOf(q) !== -1;
+      var mName = productName.toLowerCase().indexOf(q) !== -1;
+      var mCode = productCode.toLowerCase().indexOf(q) !== -1;
       if (!mName && !mCode) continue;
     }
 
+    visibleCount++;
     var ent = Number(p.stockEntrada) || 0;
     var vitInit = Number(p._baseVitrine !== undefined ? p._baseVitrine : p.stockVitrine) || 0;
     var vitAtual = Number(p.stockVitrine) || 0;
     var price = Number(p.price) || 0;
+    var rep1 = Number(p.repT1) || 0;
+    var sell1 = Number(p.sellT1) || 0;
+    var rep2 = Number(p.repT2) || 0;
+    var sell2 = Number(p.sellT2) || 0;
 
     var t1Str = p.noCount
-      ? 'Rep: ' + (Number(p.repT1) || 0) + ' | Vnd: ' + (Number(p.sellT1) || 0)
-      : 'C:' + (p.inT1 !== "" ? p.inT1 : "-") + ' | R:' + (Number(p.repT1) || 0) + ' | V:' + (Number(p.sellT1) || 0) + ' | F:' + (p.outT1 !== "" ? p.outT1 : "-");
+      ? 'Rep: ' + rep1 + ' | Vnd: ' + sell1
+      : 'C:' + (p.inT1 !== "" ? p.inT1 : "-") + ' | R:' + rep1 + ' | V:' + sell1 + ' | F:' + (p.outT1 !== "" ? p.outT1 : "-");
     var t2Str = p.noCount
-      ? 'Rep: ' + (Number(p.repT2) || 0) + ' | Vnd: ' + (Number(p.sellT2) || 0)
-      : 'C:' + (p.inT2 !== "" ? p.inT2 : "-") + ' | R:' + (Number(p.repT2) || 0) + ' | V:' + (Number(p.sellT2) || 0) + ' | F:' + (p.outT2 !== "" ? p.outT2 : "-");
+      ? 'Rep: ' + rep2 + ' | Vnd: ' + sell2
+      : 'C:' + (p.inT2 !== "" ? p.inT2 : "-") + ' | R:' + rep2 + ' | V:' + sell2 + ' | F:' + (p.outT2 !== "" ? p.outT2 : "-");
 
-    var totUn = (Number(p.sellT1) || 0) + (Number(p.sellT2) || 0);
+    var totUn = sell1 + sell2;
     var totVal = totUn * price;
+    totalUnits += totUn;
+    totalValue += totVal;
+    currentDisplayUnits += vitAtual;
+
+    var safeName = productName.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    var safeCode = productCode.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    var safeCategory = String(p.category || "Sem categoria").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
     html += '<tr class="' + (p.noCount ? 'row-blocked' : '') + '">' +
-      '<td><small>' + (p.barcode || "-") + '</small></td>' +
-      '<td><strong>' + p.name + '</strong>' + (p.noCount ? ' <span class="badge badge-blocked">Bloq.</span>' : '') + '</td>' +
-      '<td><small>' + p.category + '</small></td>' +
+      '<td><small>' + (safeCode || "-") + '</small></td>' +
+      '<td><strong>' + safeName + '</strong>' + (p.noCount ? ' <span class="badge badge-blocked">Bloq.</span>' : '') + '</td>' +
+      '<td><small>' + safeCategory + '</small></td>' +
       '<td>' + formatBRL(price) + '</td>' +
       '<td><strong>' + ent + ' un</strong></td>' +
       '<td>' + vitInit + ' un</td>' +
@@ -5576,8 +5732,32 @@ function renderPlanilhaDiaria() {
       '<td><strong>' + totUn + ' un</strong></td>' +
       '<td><strong>' + formatBRL(totVal) + '</strong></td>' +
     '</tr>';
+
+    cardsHtml += '<article class="diaria-product-card ' + (p.noCount ? 'is-blocked' : '') + '">' +
+      '<div class="diaria-product-head"><div><strong>' + safeName + '</strong><small>' + (safeCode || 'Sem código') + ' · ' + safeCategory + '</small></div>' +
+      (p.noCount ? '<span class="badge badge-blocked">Bloqueado</span>' : '<span class="diaria-status">Ativo</span>') + '</div>' +
+      '<div class="diaria-stock-grid">' +
+        '<div><small>Depósito</small><strong>' + ent + ' un</strong></div>' +
+        '<div><small>Vitrine inicial</small><strong>' + vitInit + ' un</strong></div>' +
+        '<div><small>Vitrine atual</small><strong>' + vitAtual + ' un</strong></div>' +
+      '</div>' +
+      '<div class="diaria-turn-grid">' +
+        '<div><small>Turno 1 · C / R / V / F</small><strong>' + t1Str + '</strong></div>' +
+        '<div><small>Turno 2 · C / R / V / F</small><strong>' + t2Str + '</strong></div>' +
+      '</div>' +
+      '<div class="diaria-sales-line"><span>Vendido no dia</span><strong>' + totUn + ' un</strong><strong>' + formatBRL(totVal) + '</strong></div>' +
+    '</article>';
   }
-  tbody.innerHTML = html;
+
+  tbody.innerHTML = html || '<tr><td colspan="11" class="diaria-empty">Nenhum produto encontrado com esses filtros.</td></tr>';
+  if (mobileCards) mobileCards.innerHTML = cardsHtml || '<div class="diaria-empty">Nenhum produto encontrado com esses filtros.</div>';
+  if (resumo) {
+    resumo.innerHTML =
+      '<div class="diaria-kpi"><small>Produtos exibidos</small><strong>' + visibleCount + '</strong></div>' +
+      '<div class="diaria-kpi"><small>Unidades vendidas</small><strong>' + totalUnits + '</strong></div>' +
+      '<div class="diaria-kpi"><small>Total vendido</small><strong>' + formatBRL(totalValue) + '</strong></div>' +
+      '<div class="diaria-kpi"><small>Vitrine atual</small><strong>' + currentDisplayUnits + ' un</strong></div>';
+  }
 }
 
 window.addEventListener("storage", function(ev) {
