@@ -139,13 +139,30 @@
   border-color: #86efac;
 }
 
-.mobile-shift-cards { display: none; }
+#tab-caixa-turno .table-responsive{display:none !important;}
+#tab-caixa-turno .mobile-shift-cards{display:grid !important;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;}
+@media(max-width:640px){#tab-caixa-turno .mobile-shift-cards{grid-template-columns:1fr;}}
+
 
   .turn-function-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 14px;}
   .turn-function-nav button{min-height:58px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--text);font-weight:700;padding:8px 5px;cursor:pointer;font-size:.82rem;}
   .turn-function-nav button.active{background:#dbeafe;border:2px solid var(--primary);color:#1e40af;}
   .turn-function-nav button span{display:block;font-size:1.15rem;margin-bottom:3px;}
   .turn-view-caption{font-size:.82rem;color:var(--muted);margin:0 0 8px;}
+  .turn-category-heading{display:flex;flex-direction:column;gap:3px;margin:4px 0 12px;color:var(--text)}
+  .turn-category-heading strong{font-size:1.05rem}
+  .turn-category-heading span,.turn-category-card small,.turn-category-current small{font-size:.78rem;color:var(--muted);font-weight:400}
+  .turn-category-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .turn-category-card{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;min-height:112px;padding:13px;border:1px solid var(--border);border-radius:12px;background:#fff;color:var(--text);text-align:left;cursor:pointer}
+  .turn-category-card:active{transform:scale(.98);border-color:var(--primary)}
+  .turn-category-icon{font-size:1.55rem}
+  .turn-category-card strong{font-size:.92rem}
+  .turn-back-button{border:1px solid var(--border);background:#f8fafc;color:var(--text);border-radius:9px;padding:9px 13px;font-weight:700;margin:0 0 10px;cursor:pointer}
+  .turn-category-current{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;background:#f1f5f9;margin-bottom:10px}
+  .turn-category-current>span{font-size:1.7rem}
+  .turn-category-current div{display:flex;flex-direction:column;gap:3px}
+  @media(max-width:820px){.turn-category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.turn-category-card{min-height:100px;padding:10px}}
+  @media(max-width:420px){.turn-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.turn-category-card{min-height:92px}}
   @media(max-width:520px){.turn-function-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.turn-function-nav button{min-height:54px}}
 @media (max-width: 820px) {
   .container { padding: 10px; }
@@ -737,7 +754,7 @@ label {
             <h3 id="caixaTurnoTitle">Conferência do Turno</h3>
             <small style="color:var(--muted);" id="caixaTurnoSub"></small>
           </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <div id="shiftUtilityButtons" style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn-primary" onclick="abrirScanner('shift')">Ler Código na Câmera</button>
             <button type="button" class="btn-outline" onclick="exportVendasCSV()">Exportar Planilha (CSV)</button>
             <button type="button" class="btn-success" onclick="manualSave()">Salvar Lançamentos</button>
@@ -5545,23 +5562,42 @@ if (document.readyState === "loading") {
   // =========================================================
 // CARTÕES COMPACTOS NO CELULAR (ESPELHO DA TABELA DO TURNO)
 // =========================================================
-var turnFunctionCategory = "overview";
+var turnFunctionCategory = "menu";
 function renderTurnFunctionNav(){
   var el=document.getElementById("turnFunctionNav"); if(!el) return;
+  var cards=document.getElementById("mobileShiftCards");
+  var showProducts=turnFunctionCategory !== "menu" && turnFunctionCategory !== "tools";
+  if(cards) cards.style.setProperty("display", showProducts ? "grid" : "none", "important");
+  var caption=document.getElementById("turnViewCaption");
+  if(caption) caption.style.display=turnFunctionCategory === "menu" ? "none" : "block";
+  var operatorBox=document.getElementById("shiftOperatorBox");
+  var utilityButtons=document.getElementById("shiftUtilityButtons");
+  var catBar=document.getElementById("catBar-caixa");
+  var showTools=turnFunctionCategory === "tools";
+  var showProductFilters=turnFunctionCategory !== "menu" && !showTools;
+  if(operatorBox) operatorBox.style.display=showTools ? "flex" : "none";
+  if(utilityButtons) utilityButtons.style.display=showTools ? "flex" : "none";
+  if(catBar) catBar.style.display=showProductFilters ? "flex" : "none";
   var items=[
-    ["overview","📊","Visão geral"],
-    ["initial","🔢","Contagem inicial"],
-    ["replenishment","📦","Reposição"],
-    ["sales","🛒","Vendas"],
-    ["closing","🏁","Fechamento"],
-    ["differences","⚠️","Sobras e faltas"]
+    ["overview","📊","Resumo do turno","Produtos, depósito e situação geral"],
+    ["initial","🔢","Contagem inicial","Abertura da vitrine"],
+    ["replenishment","📦","Reposição","Entrada na vitrine e baixa no depósito"],
+    ["sales","🛒","Vendas","Saída de unidades da vitrine"],
+    ["closing","🏁","Fechamento","Contagem final do turno"],
+    ["differences","⚠️","Sobras e faltas","Conferência das diferenças"],
+    ["tools","🧰","Operador e ferramentas","Nome, câmera, salvar e exportar"]
   ];
-  el.innerHTML=items.map(function(x){return '<button type="button" class="'+(turnFunctionCategory===x[0]?'active':'')+'" onclick="setTurnFunctionCategory(\''+x[0]+'\')"><span>'+x[1]+'</span>'+x[2]+'</button>';}).join("");
+  if(turnFunctionCategory === "menu"){
+    el.innerHTML='<div class="turn-category-heading"><strong>O que deseja fazer?</strong><span>Escolha uma área para abrir</span></div><div class="turn-category-grid">'+items.map(function(x){return '<button type="button" class="turn-category-card" onclick="setTurnFunctionCategory(\''+x[0]+'\')"><span class="turn-category-icon">'+x[1]+'</span><strong>'+x[2]+'</strong><small>'+x[3]+'</small></button>';}).join('')+'</div>';
+  } else {
+    var current=items.find(function(x){return x[0]===turnFunctionCategory;})||items[0];
+    el.innerHTML='<button type="button" class="turn-back-button" onclick="setTurnFunctionCategory(\'menu\')">← Voltar às categorias</button><div class="turn-category-current"><span>'+current[1]+'</span><div><strong>'+current[2]+'</strong><small>'+current[3]+'</small></div></div>';
+  }
 }
 function setTurnFunctionCategory(category){
   turnFunctionCategory=category; renderTurnFunctionNav(); sincronizarCartoesMobileComTabela();
-  var labels={overview:"Resumo e identificação dos produtos",initial:"Lançamento da contagem de abertura da vitrine",replenishment:"Registro de reposições que reduzem o depósito",sales:"Lançamento das vendas, que reduzem somente a vitrine",closing:"Contagem final e conferência do previsto",differences:"Conferência de sobras, faltas e divergências"};
-  var el=document.getElementById("turnViewCaption"); if(el) el.textContent=labels[category]||labels.overview;
+  var labels={menu:"Escolha uma categoria para continuar",overview:"Resumo e identificação dos produtos",initial:"Lançamento da contagem de abertura da vitrine",replenishment:"Registro de reposições que reduzem o depósito",sales:"Lançamento das vendas, que reduzem somente a vitrine",closing:"Contagem final e conferência do previsto",differences:"Conferência de sobras, faltas e divergências",tools:"Nome do operador, leitura por câmera, salvar lançamentos e exportar CSV"};
+  var el=document.getElementById("turnViewCaption"); if(el) el.textContent=labels[category]||labels.menu;
 }
 
 function sincronizarCartoesMobileComTabela() {
