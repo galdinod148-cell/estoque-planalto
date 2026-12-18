@@ -623,6 +623,59 @@ label {
   #shiftActionButtons button { width: 100%; min-height: 48px; font-size: .95rem; }
   #btnViewLastClosedShift { width: 100%; min-height: 46px; }
 }
+
+/* =========================================================
+   REORGANIZAÇÃO DA INTERFACE DOS TURNOS — MOBILE FIRST
+   Mantém as funções e os cálculos existentes; altera apenas a apresentação.
+   ========================================================= */
+#tab-caixa-turno .turn-function-nav{display:block;margin:8px 0 12px;}
+#tab-caixa-turno .turn-category-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 12px;padding:0 2px;}
+#tab-caixa-turno .turn-category-heading>div{display:flex;flex-direction:column;gap:3px;}
+#tab-caixa-turno .turn-category-heading strong{font-size:1.02rem;letter-spacing:.01em;color:var(--text);}
+#tab-caixa-turno .turn-category-heading span{font-size:.76rem;color:var(--muted);}
+#tab-caixa-turno .turn-category-heading .turn-menu-hint{font-size:.62rem;letter-spacing:.12em;font-weight:800;color:#d4af37;border:1px solid #6b5720;border-radius:20px;padding:5px 8px;white-space:nowrap;}
+#tab-caixa-turno .turn-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+#tab-caixa-turno .turn-category-card{position:relative;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;min-width:0;min-height:86px;padding:11px;border:1px solid #343947;border-radius:13px;background:linear-gradient(145deg,#1b1e27,#14161c);color:var(--text);text-align:left;box-shadow:0 2px 7px rgba(0,0,0,.16);transition:border-color .15s,transform .15s,background .15s;}
+#tab-caixa-turno .turn-category-card:active{transform:scale(.985);border-color:#d4af37;background:#20232d;}
+#tab-caixa-turno .turn-category-icon{display:flex;align-items:center;justify-content:center;flex:0 0 38px;width:38px;height:38px;margin:0;border-radius:10px;background:#292b32;font-size:1.28rem;}
+#tab-caixa-turno .turn-category-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px;}
+#tab-caixa-turno .turn-category-card strong{font-size:.84rem;line-height:1.15;color:#f8fafc;}
+#tab-caixa-turno .turn-category-card small{font-size:.68rem;line-height:1.25;color:#aeb5c2;}
+#tab-caixa-turno .turn-category-arrow{font-size:1.35rem;color:#d4af37;line-height:1;}
+#tab-caixa-turno .turn-current-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}
+#tab-caixa-turno .turn-back-button{margin:0;padding:8px 11px;border-color:#655323;background:#24232a;color:#f3d779;font-size:.78rem;}
+#tab-caixa-turno .turn-current-label{font-size:.62rem;letter-spacing:.12em;font-weight:800;color:#d4af37;}
+#tab-caixa-turno .turn-category-current{margin:0 0 10px;padding:10px 12px;border:1px solid #343947;background:#1b1e27;border-radius:12px;}
+#tab-caixa-turno .turn-category-current>span{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;background:#292b32;font-size:1.35rem;}
+#tab-caixa-turno .turn-category-current strong{font-size:.94rem;color:#fff;}
+#tab-caixa-turno .turn-category-current small{font-size:.7rem;color:#aeb5c2;}
+#tab-caixa-turno .turn-view-caption{margin:0 0 10px;padding:8px 10px;border-left:3px solid #d4af37;border-radius:0 7px 7px 0;background:#1b1e27;color:#c4cad4;font-size:.74rem;}
+#tab-caixa-turno .mobile-shift-cards{gap:9px!important;}
+#tab-caixa-turno .prod-mobile-card{padding:11px!important;border-radius:12px!important;border:1px solid #343947!important;background:#171a22!important;box-shadow:0 2px 8px rgba(0,0,0,.16)!important;}
+#tab-caixa-turno .prod-mobile-card.row-falta{background:#2a171b!important;border-color:#a83c48!important;}
+#tab-caixa-turno .prod-mobile-card.row-sobra{background:#292316!important;border-color:#9a762c!important;}
+#tab-caixa-turno .prod-mobile-top strong{font-size:.9rem;line-height:1.25;color:#fff;}
+#tab-caixa-turno .prod-mobile-meta{font-size:.7rem;color:#aeb5c2;}
+#tab-caixa-turno .prod-mobile-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0;}
+#tab-caixa-turno .stat-mini{padding:7px 4px;border:1px solid #343947;border-radius:8px;background:#222630;}
+#tab-caixa-turno .stat-mini span{font-size:.62rem;color:#aeb5c2;}
+#tab-caixa-turno .stat-mini strong{font-size:.84rem;color:#fff;}
+#tab-caixa-turno .prod-mobile-grid{gap:8px;}
+#tab-caixa-turno .prod-mobile-field{min-width:0;padding:7px;border:1px solid #343947;border-radius:8px;background:#20242e;}
+#tab-caixa-turno .prod-mobile-field label{font-size:.66rem;color:#b7bfcc;}
+#tab-caixa-turno .prod-mobile-field input{height:36px;border-color:#51596a;border-radius:7px;background:#11141b;color:#fff;font-size:.92rem;}
+#tab-caixa-turno #shiftOperatorBox{border-color:#343947!important;background:#1b1e27!important;border-radius:12px!important;}
+#tab-caixa-turno #shiftUtilityButtons{gap:7px!important;}
+#tab-caixa-turno #shiftUtilityButtons button{flex:1 1 145px;min-height:40px;}
+#tab-caixa-turno #catBar-caixa{gap:6px;flex-wrap:wrap;}
+@media(max-width:380px){
+ #tab-caixa-turno .turn-category-grid{gap:7px;}
+ #tab-caixa-turno .turn-category-card{min-height:82px;padding:8px;gap:7px;}
+ #tab-caixa-turno .turn-category-icon{flex-basis:32px;width:32px;height:32px;font-size:1.1rem;}
+ #tab-caixa-turno .turn-category-card strong{font-size:.77rem;}
+ #tab-caixa-turno .turn-category-card small{font-size:.63rem;}
+}
+
 </style>
 </head>
 <body>
@@ -4587,8 +4640,8 @@ function renderHistorico() {
     container.innerHTML = '<p style="color:var(--red-text); font-weight:bold;">Acesso restrito ao Administrador (ADM).</p>';
     return;
   }
-  if (!state.history || state.history.length === 0) {
-    container.innerHTML = '<p style="color:var(--muted);">Nenhum fechamento registrado ainda. Cada turno será salvo individualmente neste histórico para o ADM consultar ou excluir quando necessário.</p>';
+  if (!state.history || state.history.length === 0 || !state.history.some(function(registro) { return registro && registro.type === "turno"; })) {
+    container.innerHTML = '<p style="color:var(--muted);">Nenhum fechamento individual de turno registrado ainda. Os fechamentos do Turno 1 e do Turno 2 aparecerão aqui para consulta.</p>';
     return;
   }
   var html = "";
@@ -4611,6 +4664,10 @@ function renderHistorico() {
   for (var vi = 0; vi < indicesHistoricoVisiveis.length; vi++) {
     var i = indicesHistoricoVisiveis[vi];
     var h = state.history[i];
+    // O ADM consulta somente fechamentos individuais dos turnos.
+    // Registros de fechamento completo do dia permanecem preservados nos dados,
+    // mas não são exibidos nesta tela para evitar duplicidade com T1 e T2.
+    if (h && h.type !== "turno") continue;
     var isExpanded = (expandedHistoryIdx === i);
     var isTurno = (h.type === "turno");
 
@@ -5588,10 +5645,10 @@ function renderTurnFunctionNav(){
     ["tools","🧰","Operador e ferramentas","Nome, câmera, salvar e exportar"]
   ];
   if(turnFunctionCategory === "menu"){
-    el.innerHTML='<div class="turn-category-heading"><strong>O que deseja fazer?</strong><span>Escolha uma área para abrir</span></div><div class="turn-category-grid">'+items.map(function(x){return '<button type="button" class="turn-category-card" onclick="setTurnFunctionCategory(\''+x[0]+'\')"><span class="turn-category-icon">'+x[1]+'</span><strong>'+x[2]+'</strong><small>'+x[3]+'</small></button>';}).join('')+'</div>';
+    el.innerHTML='<div class="turn-category-heading"><div><strong>Áreas do turno</strong><span>Toque em uma categoria para acessar os lançamentos</span></div><span class="turn-menu-hint">MENU PRINCIPAL</span></div><div class="turn-category-grid">'+items.map(function(x){return '<button type="button" class="turn-category-card" aria-label="Abrir '+x[2]+'" onclick="setTurnFunctionCategory(\''+x[0]+'\')"><span class="turn-category-icon">'+x[1]+'</span><span class="turn-category-copy"><strong>'+x[2]+'</strong><small>'+x[3]+'</small></span><span class="turn-category-arrow">›</span></button>';}).join('')+'</div>';
   } else {
     var current=items.find(function(x){return x[0]===turnFunctionCategory;})||items[0];
-    el.innerHTML='<button type="button" class="turn-back-button" onclick="setTurnFunctionCategory(\'menu\')">← Voltar às categorias</button><div class="turn-category-current"><span>'+current[1]+'</span><div><strong>'+current[2]+'</strong><small>'+current[3]+'</small></div></div>';
+    el.innerHTML='<div class="turn-current-toolbar"><button type="button" class="turn-back-button" onclick="setTurnFunctionCategory(\'menu\')">← Categorias</button><span class="turn-current-label">ÁREA SELECIONADA</span></div><div class="turn-category-current"><span>'+current[1]+'</span><div><strong>'+current[2]+'</strong><small>'+current[3]+'</small></div></div>';
   }
 }
 function setTurnFunctionCategory(category){
