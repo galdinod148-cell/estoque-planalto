@@ -3397,11 +3397,12 @@ function canOpenShift(t) {
   if (t !== 1 && t !== 2) return false;
   var s1 = state.shiftsState[1] || {};
   var s2 = state.shiftsState[2] || {};
-  // Um novo ciclo só pode começar pelo Turno 1 depois que ambos foram fechados.
+  // Primeiro ciclo: ambos bloqueados. Novos ciclos: ambos os turnos fechados.
   if (t === 1) {
-    return s1.status === "locked" || (s1.status === "closed" && s2.status === "closed");
+    return (s1.status === "locked" && s2.status === "locked") ||
+      (s1.status === "closed" && s2.status === "closed");
   }
-  // O Turno 2 só abre quando estiver bloqueado aguardando o fechamento do Turno 1.
+  // O Turno 2 só abre depois do fechamento do Turno 1.
   return s1.status === "closed" && s2.status === "locked";
 }
 
@@ -3418,8 +3419,10 @@ function verificarSenhaAberturaTurno(t, pin) {
 }
 
 function abrirTurno(t) {
-  if (!canOpenShift(t) && (!currentUser || currentUser.role !== "admin")) {
-    alert("Feche o Turno " + (t - 1) + " antes de abrir o Turno " + t + ".");
+  if (!canOpenShift(t)) {
+    alert(t === 1
+      ? "Para iniciar um novo ciclo, os dois turnos precisam estar fechados."
+      : "Feche o Turno 1 antes de abrir o Turno 2.");
     return;
   }
   pendingShiftToOpen = t;
@@ -3448,6 +3451,30 @@ function fecharModalAbrirTurno() {
   if (modal) modal.classList.add("hidden");
 }
 
+function prepararNovoCicloTurnos() {
+  // Consolida os saldos calculados do ciclo encerrado antes de limpar os lançamentos.
+  recalculateStocksFromDay();
+  for (var i = 0; i < state.products.length; i++) {
+    var p = state.products[i];
+    var vitrineFinal = (!p.noCount && p.outT2 !== "" && p.outT2 !== null && p.outT2 !== undefined)
+      ? Math.max(0, Number(p.outT2) || 0)
+      : Math.max(0, Number(p.stockVitrine) || 0);
+    var estoqueFinal = Math.max(0, Number(p.stockEntrada) || 0);
+
+    // O saldo final vira a nova base; as movimentações antigas ficam no histórico.
+    p.stockEntrada = estoqueFinal;
+    p.stockVitrine = vitrineFinal;
+    p._baseEntrada = estoqueFinal;
+    p._baseVitrine = vitrineFinal;
+
+    // Zera somente os campos operacionais dos dois turnos.
+    p.inT1 = ""; p.repT1 = 0; p.sellT1 = 0; p.adjT1 = 0; p.outT1 = "";
+    p.inT2 = ""; p.repT2 = 0; p.sellT2 = 0; p.adjT2 = 0; p.outT2 = "";
+  }
+  state.shiftOperators.t1 = "";
+  state.shiftOperators.t2 = "";
+}
+
 function confirmarAbrirTurnoComSenha() {
   var t = pendingShiftToOpen;
   var inp = document.getElementById("openShiftPinInput");
@@ -3459,6 +3486,13 @@ function confirmarAbrirTurnoComSenha() {
     if (errEl) errEl.textContent = "Senha inválida! Use a senha do Turno " + t + " ou a senha do ADM.";
     return;
   }
+
+  // Se ambos estavam fechados, trata-se de um novo ciclo: conserva os saldos,
+  // mas limpa os lançamentos operacionais do ciclo anterior.
+  var iniciaNovoCiclo = t === 1 &&
+    state.shiftsState[1] && state.shiftsState[1].status === "closed" &&
+    state.shiftsState[2] && state.shiftsState[2].status === "closed";
+  if (iniciaNovoCiclo) prepararNovoCicloTurnos();
 
   var openedAt = nowDateTimeBR();
   state.shiftsState[t].status = "open";
