@@ -3397,12 +3397,12 @@ function canOpenShift(t) {
   if (t !== 1 && t !== 2) return false;
   var s1 = state.shiftsState[1] || {};
   var s2 = state.shiftsState[2] || {};
-  // Primeiro ciclo: ambos bloqueados. Novos ciclos: ambos os turnos fechados.
+  // Um novo ciclo só pode começar pelo Turno 1 depois que ambos foram fechados.
   if (t === 1) {
     return (s1.status === "locked" && s2.status === "locked") ||
       (s1.status === "closed" && s2.status === "closed");
   }
-  // O Turno 2 só abre depois do fechamento do Turno 1.
+  // O Turno 2 só abre quando estiver bloqueado aguardando o fechamento do Turno 1.
   return s1.status === "closed" && s2.status === "locked";
 }
 
@@ -3420,9 +3420,10 @@ function verificarSenhaAberturaTurno(t, pin) {
 
 function abrirTurno(t) {
   if (!canOpenShift(t)) {
-    alert(t === 1
+    var msg = t === 1
       ? "Para iniciar um novo ciclo, os dois turnos precisam estar fechados."
-      : "Feche o Turno 1 antes de abrir o Turno 2.");
+      : "Feche o Turno 1 antes de abrir o Turno 2.";
+    alert(msg);
     return;
   }
   pendingShiftToOpen = t;
@@ -3451,48 +3452,24 @@ function fecharModalAbrirTurno() {
   if (modal) modal.classList.add("hidden");
 }
 
-function prepararNovoCicloTurnos() {
-  // Consolida os saldos calculados do ciclo encerrado antes de limpar os lançamentos.
-  recalculateStocksFromDay();
-  for (var i = 0; i < state.products.length; i++) {
-    var p = state.products[i];
-    var vitrineFinal = (!p.noCount && p.outT2 !== "" && p.outT2 !== null && p.outT2 !== undefined)
-      ? Math.max(0, Number(p.outT2) || 0)
-      : Math.max(0, Number(p.stockVitrine) || 0);
-    var estoqueFinal = Math.max(0, Number(p.stockEntrada) || 0);
-
-    // O saldo final vira a nova base; as movimentações antigas ficam no histórico.
-    p.stockEntrada = estoqueFinal;
-    p.stockVitrine = vitrineFinal;
-    p._baseEntrada = estoqueFinal;
-    p._baseVitrine = vitrineFinal;
-
-    // Zera somente os campos operacionais dos dois turnos.
-    p.inT1 = ""; p.repT1 = 0; p.sellT1 = 0; p.adjT1 = 0; p.outT1 = "";
-    p.inT2 = ""; p.repT2 = 0; p.sellT2 = 0; p.adjT2 = 0; p.outT2 = "";
-  }
-  state.shiftOperators.t1 = "";
-  state.shiftOperators.t2 = "";
-}
-
 function confirmarAbrirTurnoComSenha() {
   var t = pendingShiftToOpen;
   var inp = document.getElementById("openShiftPinInput");
   var errEl = document.getElementById("openShiftError");
   if (!t || !inp) return;
 
+  if (!canOpenShift(t)) {
+    if (errEl) errEl.textContent = t === 1
+      ? "Para iniciar um novo ciclo, os dois turnos precisam estar fechados."
+      : "Feche o Turno 1 antes de abrir o Turno 2.";
+    return;
+  }
+
   var authorizedUser = verificarSenhaAberturaTurno(t, inp.value);
   if (!authorizedUser) {
     if (errEl) errEl.textContent = "Senha inválida! Use a senha do Turno " + t + " ou a senha do ADM.";
     return;
   }
-
-  // Se ambos estavam fechados, trata-se de um novo ciclo: conserva os saldos,
-  // mas limpa os lançamentos operacionais do ciclo anterior.
-  var iniciaNovoCiclo = t === 1 &&
-    state.shiftsState[1] && state.shiftsState[1].status === "closed" &&
-    state.shiftsState[2] && state.shiftsState[2].status === "closed";
-  if (iniciaNovoCiclo) prepararNovoCicloTurnos();
 
   var openedAt = nowDateTimeBR();
   state.shiftsState[t].status = "open";
@@ -3518,6 +3495,76 @@ function confirmarAbrirTurnoComSenha() {
   saveState();
   renderAll();
   alert("Turno " + t + " aberto mediante senha (" + authorizedUser.name + ") em " + state.shiftsState[t].openedAt + ".");
+}
+
+function finalizarCicloTurnosSeConcluido(closedAt) {
+  var s1 = state.shiftsState[1] || {};
+  var s2 = state.shiftsState[2] || {};
+  if (s1.status !== "closed" || s2.status !== "closed") return false;
+
+  // Snapshot completo antes de limpar os lançamentos do novo ciclo.
+  var totalUnDia = 0;
+  var totalFatDia = 0;
+  var itensDia = [];
+  for (var i = 0; i < state.products.length; i++) {
+    var p = state.products[i];
+    var c1 = calcProductTurn(p, 1);
+    var c2 = calcProductTurn(p, 2);
+    var vendido1 = Number(p.sellT1) || 0;
+    var vendido2 = Number(p.sellT2) || 0;
+    var vendidoDia = vendido1 + vendido2;
+    var vitrineFinal = p.noCount
+      ? (Number(p.stockVitrine) || 0)
+      : ((p.outT2 !== "" && p.outT2 !== null && p.outT2 !== undefined)
+          ? Number(p.outT2)
+          : c2.esperadoSaida);
+    vitrineFinal = Math.max(0, Number(vitrineFinal) || 0);
+    totalUnDia += vendidoDia;
+    totalFatDia += vendidoDia * (Number(p.price) || 0);
+
+    itensDia.push({
+      productId: p.id,
+      barcode: p.barcode || "",
+      name: p.name,
+      category: p.category,
+      price: Number(p.price) || 0,
+      noCount: !!p.noCount,
+      estoqueFinal: Number(p.stockEntrada) || 0,
+      vitrineInicial: Number(p._baseVitrine !== undefined ? p._baseVitrine : p.stockVitrine) || 0,
+      vitrineFinal: vitrineFinal,
+      inT1: p.inT1, repT1: Number(p.repT1) || 0, sellT1: vendido1, outT1: p.outT1,
+      diffInT1: c1.diffIn, diffOutT1: c1.diffOut,
+      inT2: p.inT2, repT2: Number(p.repT2) || 0, sellT2: vendido2, outT2: p.outT2,
+      diffInT2: c2.diffIn, diffOutT2: c2.diffOut,
+      totalUn: vendidoDia,
+      totalVal: vendidoDia * (Number(p.price) || 0)
+    });
+
+    // O saldo final vira a base do próximo ciclo, sem reaproveitar contagens antigas.
+    p.stockVitrine = vitrineFinal;
+    p._baseEntrada = Number(p.stockEntrada) || 0;
+    p._baseVitrine = vitrineFinal;
+    p.inT1 = ""; p.repT1 = 0; p.sellT1 = 0; p.adjT1 = 0; p.outT1 = "";
+    p.inT2 = ""; p.repT2 = 0; p.sellT2 = 0; p.adjT2 = 0; p.outT2 = "";
+  }
+
+  state.history.unshift({
+    type: "dia",
+    date: closedAt,
+    shift: "Fechamento do Ciclo (Turno 1 / Turno 2)",
+    opT1: state.shiftOperators.t1 || "",
+    opT2: state.shiftOperators.t2 || "",
+    shiftsInfo: JSON.parse(JSON.stringify(state.shiftsState)),
+    totalFat: totalFatDia,
+    totalUn: totalUnDia,
+    items: itensDia
+  });
+
+  // Mantém os dois turnos fechados até o ADM/caixa autorizado abrir o próximo T1.
+  // O histórico individual dos turnos e o fechamento do ciclo permanecem salvos.
+  state.shiftOperators.t1 = "";
+  state.shiftOperators.t2 = "";
+  return true;
 }
 
 function fecharTurno(t) {
@@ -3591,10 +3638,14 @@ function fecharTurno(t) {
   });
 
   recalculateStocksFromDay();
+  var cicloConcluido = finalizarCicloTurnosSeConcluido(closedAt);
+  if (cicloConcluido) recalculateStocksFromDay();
 
   saveState();
   renderAll();
-  alert("Turno " + t + " fechado e registrado individualmente com data e hora (" + closedAt + "). O fechamento do outro turno continua independente.");
+  alert(cicloConcluido
+    ? "Turno " + t + " fechado! Os dois caixas foram arquivados no histórico. O saldo final foi preservado e será mostrado como previsto para a conferência do próximo ciclo."
+    : "Turno " + t + " fechado e registrado com data e hora (" + closedAt + "). O Previsto Final será a referência para a Contagem Inicial do próximo caixa.");
 }
 
 function reabrirTurnoAdmin(t) {
@@ -4165,7 +4216,7 @@ function renderCaixaTurno() {
       '<td><small>' + (p.barcode || "-") + '</small></td>' +
       '<td><small>' + p.category + '</small></td>' +
       '<td><strong>' + (Number(p.stockEntrada) || 0) + ' un</strong></td>' +
-      '<td><input type="number" min="0" value="' + (p.noCount ? '' : p[inKey]) + '" placeholder="' + (p.noCount ? 'Bloq.' : 'Conf.') + '"' + countDisabled + ' onchange="updateTurnField(' + p.id + ', \'' + inKey + '\', this.value)"></td>' +
+      '<td><input type="number" min="0" value="' + (p.noCount ? '' : p[inKey]) + '" placeholder="' + (p.noCount ? 'Bloq.' : 'Prev. ' + calc.esperadoEntrada) + '"' + countDisabled + ' onchange="updateTurnField(' + p.id + ', \'' + inKey + '\', this.value)"></td>' +
       '<td>' + pillIn + '</td>' +
       '<td><input type="number" min="0" value="' + (p[repKey] || '') + '" placeholder="0"' + disAttr + ' onchange="updateTurnField(' + p.id + ', \'' + repKey + '\', this.value)"></td>' +
       '<td><input id="sell-input-' + p.id + '" type="number" min="0" value="' + (p[sellKey] || '') + '" placeholder="0"' + disAttr + ' onchange="updateTurnField(' + p.id + ', \'' + sellKey + '\', this.value)"></td>' +
