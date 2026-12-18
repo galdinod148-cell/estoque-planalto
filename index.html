@@ -515,6 +515,47 @@ label {
   border: 1px solid #6b5618 !important;
 }
  
+
+
+/* =========================================================
+   ADM — PAINEL DE ATALHOS RESPONSIVO
+   Alteração visual/navegação: preserva dados e regras do sistema.
+   ========================================================= */
+.adm-dashboard { width:100%; margin:10px 0 16px; }
+.adm-dashboard-head { margin:0 0 14px; }
+.adm-dashboard-head h2 { margin:0 0 5px; font-size:1.25rem; color:#f5d061; }
+.adm-dashboard-head p { margin:0; color:#a1a1aa; font-size:.88rem; }
+.adm-menu-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.adm-menu-card { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:9px; min-height:112px; padding:16px; text-align:left; background:#181b22 !important; border:1px solid #3a3f4b !important; border-radius:14px !important; color:#f3f4f6 !important; box-shadow:0 3px 10px rgba(0,0,0,.16); white-space:normal; }
+.adm-menu-card:active { transform:scale(.98); border-color:#d4af37 !important; }
+.adm-menu-icon { font-size:1.55rem; line-height:1; }
+.adm-menu-title { font-size:.96rem; font-weight:800; color:#f5d061; }
+.adm-menu-desc { font-size:.78rem; color:#a1a1aa; font-weight:400; line-height:1.35; }
+.adm-back-row { display:flex; align-items:center; gap:10px; margin:8px 0 14px; }
+.adm-back-button { min-height:44px; padding:10px 15px; background:#252a34 !important; color:#f5d061 !important; border:1px solid #6b5618 !important; }
+.adm-current-section { color:#d1d5db; font-size:.9rem; font-weight:700; }
+@media (max-width:820px) {
+  #mainNavTabs { display:block !important; margin:10px 0 14px !important; padding:0 !important; overflow:visible !important; }
+  .adm-menu-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .adm-menu-card { min-height:108px; padding:13px; }
+  .adm-menu-title { font-size:.9rem; }
+  #tab-produtos .card, #tab-usuarios .card, #tab-planilha-diaria .card, #tab-vendidos .card, #tab-divergencias .card, #tab-historico .card { padding:12px !important; margin-bottom:12px !important; border-radius:12px !important; }
+  #tab-produtos .card-header, #tab-usuarios .card-header, #tab-planilha-diaria .card-header, #tab-historico .card-header { align-items:stretch !important; flex-direction:column !important; gap:10px !important; }
+  #tab-produtos .form-row, #tab-usuarios .form-row { display:flex !important; flex-direction:column !important; align-items:stretch !important; gap:10px !important; }
+  #tab-produtos .form-row .form-group, #tab-usuarios .form-row .form-group { width:100% !important; min-width:0 !important; max-width:none !important; margin:0 !important; }
+  #tab-produtos input:not([type=file]), #tab-produtos select, #tab-usuarios input, #tab-usuarios select, #tab-produtos .search-input, #tab-usuarios .search-input { width:100% !important; min-height:44px !important; font-size:16px !important; }
+  #tab-produtos button, #tab-usuarios button, #tab-produtos .btn-outline, #tab-produtos .btn-primary, #tab-produtos .btn-success, #tab-produtos .btn-warning, #tab-usuarios .btn-outline, #tab-usuarios .btn-primary, #tab-usuarios .btn-danger { min-height:44px !important; padding:11px 13px !important; white-space:normal !important; }
+  #tab-produtos .form-row > button, #tab-usuarios .form-row > button { width:100% !important; }
+  #tab-produtos .table-responsive, #tab-usuarios .table-responsive, #tab-historico .table-responsive { overflow-x:auto !important; -webkit-overflow-scrolling:touch; }
+  #tab-produtos table, #tab-usuarios table, #tab-historico table { min-width:620px; }
+  #tab-produtos #adminSearchInput { min-width:0 !important; }
+  #tab-produtos .form-group small, #tab-produtos small, #tab-usuarios small { line-height:1.45; }
+  #tab-produtos .card-header > div[style*="display:flex"], #tab-produtos .card-header > div[style*="display: flex"] { display:grid !important; grid-template-columns:1fr 1fr !important; gap:8px !important; width:100% !important; }
+  #tab-produtos .card-header > div[style*="display:flex"] > *, #tab-produtos .card-header > div[style*="display: flex"] > * { min-width:0 !important; width:100% !important; text-align:center; }
+  #tab-produtos #filtroAjusteVitrineProduto, #tab-produtos #filtroAjusteVitrineMotivo, #tab-produtos #filtroAjusteVitrineTurno { width:100% !important; min-height:44px !important; font-size:16px !important; }
+}
+@media (max-width:420px) { .adm-menu-grid { gap:8px; } .adm-menu-card { min-height:100px; padding:11px; } }
+
 </style>
 </head>
 <body>
@@ -889,7 +930,31 @@ label {
           <button type="button" class="btn-warning" onclick="registrarAjusteVitrine()">Registrar Baixa</button>
         </div>
         <div id="ajusteVitrineStatus" style="font-size:.85rem;color:var(--muted);margin:4px 0 10px;"></div>
-        <h4 style="margin:10px 0 6px;">Últimos ajustes de Vitrine</h4>
+        <h4 style="margin:10px 0 6px;">Histórico de ajustes da Vitrine</h4>
+        <div class="form-row" style="align-items:flex-end;margin-bottom:8px;">
+          <div class="form-group" style="flex:2;min-width:180px;">
+            <label>Filtrar por produto ou código</label>
+            <input type="text" id="filtroAjusteVitrineProduto" placeholder="Digite o produto ou código..." oninput="renderHistoricoAjustesVitrine()">
+          </div>
+          <div class="form-group" style="min-width:160px;">
+            <label>Motivo</label>
+            <select id="filtroAjusteVitrineMotivo" onchange="renderHistoricoAjustesVitrine()">
+              <option value="">Todos os motivos</option>
+              <option value="Erro de contagem">Erro de contagem</option>
+              <option value="Produto danificado">Produto danificado</option>
+              <option value="Perda / avaria">Perda / avaria</option>
+              <option value="Outro ajuste">Outro ajuste</option>
+            </select>
+          </div>
+          <div class="form-group" style="min-width:130px;">
+            <label>Turno</label>
+            <select id="filtroAjusteVitrineTurno" onchange="renderHistoricoAjustesVitrine()">
+              <option value="">Todos</option><option value="1">Turno 1</option><option value="2">Turno 2</option>
+            </select>
+          </div>
+          <button type="button" class="btn-outline" onclick="limparFiltrosAjusteVitrine()">Limpar filtros</button>
+          <button type="button" class="btn-primary" onclick="exportarHistoricoAjustesVitrine()">Exportar histórico CSV</button>
+        </div>
         <div id="ajusteVitrineHistorico" class="table-responsive"></div>
       </div>
 
@@ -3471,13 +3536,19 @@ function buildNavigation() {
   if (!nav || !currentUser) return;
   if (currentUser.role === "admin") {
     nav.innerHTML =
-      '<button type="button" class="nav-tab active" onclick="openTab(\'produtos\', this)">Catálogo por Área & Planilha</button>' +
-      '<button type="button" class="nav-tab" onclick="openTab(\'planilha-diaria\', this)">Planilha Diária (T1 / T2)</button>' +
-      '<button type="button" class="nav-tab" onclick="openTab(\'vendidos\', this)">Vendidos no Dia</button>' +
-      '<button type="button" class="nav-tab" onclick="openTab(\'divergencias\', this)">Sobras e Faltas</button>' +
-      '<button type="button" class="nav-tab" onclick="openTab(\'historico\', this)">Histórico (Data e Turno)</button>' +
-      '<button type="button" class="nav-tab" onclick="openTab(\'usuarios\', this)">Acessos & Senhas</button>';
-    openTab("produtos", nav.children[0]);
+      '<div class="adm-dashboard" id="admDashboard">' +
+        '<div class="adm-dashboard-head"><h2>Painel do ADM</h2><p>Escolha uma ferramenta para acessar.</p></div>' +
+        '<div class="adm-menu-grid">' +
+          '<button type="button" class="adm-menu-card" onclick="openTab(\'produtos\', this)"><span class="adm-menu-icon">📦</span><span class="adm-menu-title">Produtos e Catálogo</span><span class="adm-menu-desc">Cadastro, áreas e planilhas de produtos</span></button>' +
+          '<button type="button" class="adm-menu-card" onclick="openTab(\'planilha-diaria\', this)"><span class="adm-menu-icon">📋</span><span class="adm-menu-title">Planilha Diária</span><span class="adm-menu-desc">Acompanhamento dos Turnos 1 e 2</span></button>' +
+          '<button type="button" class="adm-menu-card" onclick="openTab(\'vendidos\', this)"><span class="adm-menu-icon">🛒</span><span class="adm-menu-title">Vendidos no Dia</span><span class="adm-menu-desc">Consulta das vendas registradas</span></button>' +
+          '<button type="button" class="adm-menu-card" onclick="openTab(\'divergencias\', this)"><span class="adm-menu-icon">⚠️</span><span class="adm-menu-title">Sobras e Faltas</span><span class="adm-menu-desc">Conferência das divergências</span></button>' +
+          '<button type="button" class="adm-menu-card" onclick="openTab(\'historico\', this)"><span class="adm-menu-icon">🕘</span><span class="adm-menu-title">Histórico</span><span class="adm-menu-desc">Consultas por data e turno</span></button>' +
+          '<button type="button" class="adm-menu-card" onclick="openTab(\'usuarios\', this)"><span class="adm-menu-icon">🔐</span><span class="adm-menu-title">Acessos e Senhas</span><span class="adm-menu-desc">Gerenciamento dos usuários</span></button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="adm-back-row hidden" id="admBackRow"><button type="button" class="adm-back-button" onclick="showAdminDashboard()">← Menu do ADM</button><span class="adm-current-section" id="admCurrentSection"></span></div>';
+    showAdminDashboard();
   } else {
     nav.innerHTML =
       '<button type="button" class="nav-tab active" onclick="openTab(\'caixa-turno\', this)">Meu Turno (Turno ' + activeShift + ')</button>' +
@@ -3497,8 +3568,28 @@ function openTab(tabId, btnEl) {
   var btns = document.querySelectorAll(".nav-tab");
   for (var j = 0; j < btns.length; j++) btns[j].classList.remove("active");
   if (btnEl) btnEl.classList.add("active");
-
+  if (currentUser && currentUser.role === "admin") {
+    var dashboard = document.getElementById("admDashboard");
+    var backRow = document.getElementById("admBackRow");
+    if (dashboard) dashboard.classList.add("hidden");
+    if (backRow) backRow.classList.remove("hidden");
+    var sectionLabel = document.getElementById("admCurrentSection");
+    if (sectionLabel && btnEl) {
+      var titleNode = btnEl.querySelector ? btnEl.querySelector(".adm-menu-title") : null;
+      sectionLabel.textContent = titleNode ? titleNode.textContent : btnEl.textContent;
+    }
+  }
   renderAll();
+}
+
+function showAdminDashboard() {
+  if (!currentUser || currentUser.role !== "admin") return;
+  var tabs = document.querySelectorAll(".tab-content");
+  for (var i = 0; i < tabs.length; i++) tabs[i].classList.add("hidden");
+  var dashboard = document.getElementById("admDashboard");
+  var backRow = document.getElementById("admBackRow");
+  if (dashboard) dashboard.classList.remove("hidden");
+  if (backRow) backRow.classList.add("hidden");
 }
 
 function recalculateStocksFromDay() {
@@ -4685,15 +4776,67 @@ function syncAjusteVitrineStock() {
   if (status) status.textContent = t ? ('Ajuste será lançado no Turno ' + t + '.') : 'Não há turno aberto. Abra o turno antes de registrar um ajuste.';
 }
 
+function obterAjustesVitrineFiltrados() {
+  var lista = Array.isArray(state.vitrineAdjustments) ? state.vitrineAdjustments.slice() : [];
+  var prodEl = document.getElementById("filtroAjusteVitrineProduto");
+  var motivoEl = document.getElementById("filtroAjusteVitrineMotivo");
+  var turnoEl = document.getElementById("filtroAjusteVitrineTurno");
+  var q = prodEl ? normalizeStr(prodEl.value) : "";
+  var motivo = motivoEl ? motivoEl.value : "";
+  var turno = turnoEl ? turnoEl.value : "";
+  return lista.filter(function(a) {
+    var produto = normalizeStr((a.productName || "") + " " + (a.barcode || ""));
+    return (!q || produto.indexOf(q) !== -1) &&
+      (!motivo || String(a.reason || "") === motivo) &&
+      (!turno || String(a.shift || "") === turno);
+  });
+}
+
+function limparFiltrosAjusteVitrine() {
+  ["filtroAjusteVitrineProduto", "filtroAjusteVitrineMotivo", "filtroAjusteVitrineTurno"].forEach(function(id) {
+    var el = document.getElementById(id); if (el) el.value = "";
+  });
+  renderHistoricoAjustesVitrine();
+}
+
 function renderHistoricoAjustesVitrine() {
   var box = document.getElementById("ajusteVitrineHistorico");
   if (!box) return;
-  var lista = Array.isArray(state.vitrineAdjustments) ? state.vitrineAdjustments.slice(0, 20) : [];
-  if (!lista.length) { box.innerHTML = '<small style="color:var(--muted);">Nenhum ajuste de Vitrine registrado ainda.</small>'; return; }
+  var lista = obterAjustesVitrineFiltrados();
+  if (!lista.length) {
+    box.innerHTML = '<small style="color:var(--muted);">Nenhum ajuste encontrado para os filtros selecionados.</small>';
+    return;
+  }
   var rows = lista.map(function(a) {
-    return '<tr><td>' + (a.date || '-') + '</td><td>' + (a.productName || '-') + (a.barcode ? '<br><small>' + a.barcode + '</small>' : '') + '</td><td><strong>-' + a.qty + ' un</strong></td><td>' + (a.reason || '-') + (a.note ? '<br><small>' + a.note + '</small>' : '') + '</td><td>Turno ' + a.shift + '</td><td>' + (a.operator || '-') + '</td></tr>';
+    var nome = escapeHistoricoText(a.productName || '-');
+    var codigo = escapeHistoricoText(a.barcode || '');
+    var obs = escapeHistoricoText(a.note || '');
+    var motivo = escapeHistoricoText(a.reason || '-');
+    var data = escapeHistoricoText(a.date || '-');
+    var operador = escapeHistoricoText(a.operator || '-');
+    var antes = Number.isFinite(Number(a.stockBefore)) ? Number(a.stockBefore) : null;
+    var depois = Number.isFinite(Number(a.stockAfter)) ? Number(a.stockAfter) : null;
+    var saldo = antes === null || depois === null ? '—' : antes + ' → ' + depois + ' un';
+    return '<tr><td>' + data + '</td><td>' + nome + (codigo ? '<br><small>' + codigo + '</small>' : '') +
+      '</td><td><strong>-' + escapeHistoricoText(a.qty) + ' un</strong></td><td>' + saldo +
+      '</td><td>' + motivo + (obs ? '<br><small>' + obs + '</small>' : '') +
+      '</td><td>Turno ' + escapeHistoricoText(a.shift) + '</td><td>' + operador + '</td></tr>';
   }).join('');
-  box.innerHTML = '<table><thead><tr><th>Data/Hora</th><th>Produto</th><th>Baixa</th><th>Motivo / Observação</th><th>Turno</th><th>Operador</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  box.innerHTML = '<div style="margin-bottom:6px;"><small>' + lista.length + ' ajuste(s) encontrado(s)</small></div>' +
+    '<table><thead><tr><th>Data/Hora</th><th>Produto / Código</th><th>Baixa</th><th>Saldo antes → depois</th><th>Motivo / Observação</th><th>Turno</th><th>Operador</th></tr></thead><tbody>' + rows + '</tbody></table>';
+}
+
+function exportarHistoricoAjustesVitrine() {
+  if (!currentUser || currentUser.role !== "admin") { alert("Somente o ADM pode exportar este histórico."); return; }
+  var lista = obterAjustesVitrineFiltrados();
+  if (!lista.length) { alert("Não há ajustes para exportar com os filtros atuais."); return; }
+  var rows = [["Data/Hora", "Produto", "Código", "Quantidade baixada", "Saldo antes", "Saldo depois", "Motivo", "Observação", "Turno", "Operador"]];
+  lista.forEach(function(a) {
+    rows.push([a.date || "", a.productName || "", a.barcode || "", Number(a.qty) || 0,
+      a.stockBefore === undefined ? "" : Number(a.stockBefore), a.stockAfter === undefined ? "" : Number(a.stockAfter),
+      a.reason || "", a.note || "", a.shift || "", a.operator || ""]);
+  });
+  downloadPlanilhaRows("historico_ajustes_vitrine_planalto.csv", "Ajustes Vitrine", rows);
 }
 
 function registrarAjusteVitrine() {
@@ -4714,12 +4857,14 @@ function registrarAjusteVitrine() {
   var motivo = reasonEl ? reasonEl.value : 'Outro ajuste';
   var obs = noteEl ? noteEl.value.trim() : '';
   if (!confirm('Confirmar baixa de ' + qty + ' unidade(s) de ' + p.name + ' na Vitrine?\nMotivo: ' + motivo + '\nEssa movimentação NÃO será registrada como venda.')) return;
+  var saldoAntes = Number(p.stockVitrine) || 0;
   var key = 'adjT' + t;
   p[key] = (Number(p[key]) || 0) + qty;
   if (!Array.isArray(state.vitrineAdjustments)) state.vitrineAdjustments = [];
   state.vitrineAdjustments.unshift({
     id: Date.now(), productId: p.id, productName: p.name, barcode: p.barcode || '',
-    qty: qty, reason: motivo, note: obs, shift: t, operator: currentUser.name || 'ADM', date: nowDateTimeBR()
+    qty: qty, stockBefore: saldoAntes, stockAfter: Math.max(0, saldoAntes - qty),
+    reason: motivo, note: obs, shift: t, operator: currentUser.name || 'ADM', date: nowDateTimeBR()
   });
   recalculateStocksFromDay();
   if (qtyEl) qtyEl.value = '';
