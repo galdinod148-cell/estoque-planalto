@@ -752,6 +752,38 @@ label {
 }
 </style>
 
+
+<style id="turn-order-and-catalog-improvements">
+.turn-order-panel{border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--card);}
+.turn-order-panel>p{margin:0 0 10px;color:var(--muted);font-size:.82rem;}
+.turn-order-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
+.turn-order-actions input{flex:1 1 180px;min-width:0;}
+#turnProductOrderList{display:grid;gap:7px;max-height:60vh;overflow:auto;}
+.turn-order-item{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid var(--border);border-radius:10px;background:var(--surface-secondary,rgba(127,127,127,.06));min-width:0;}
+.turn-order-number{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:var(--surface-tertiary,#ddd);font-weight:800;font-size:.78rem;flex:0 0 28px;}
+.turn-order-name{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px;}
+.turn-order-name strong{font-size:.85rem;overflow-wrap:anywhere;}
+.turn-order-name small{font-size:.7rem;color:var(--muted);overflow-wrap:anywhere;}
+.turn-order-buttons{display:flex;gap:5px;}
+.turn-order-buttons button{min-width:36px;min-height:36px;border:1px solid var(--border);border-radius:8px;background:var(--card);font-weight:800;}
+.turn-order-empty{padding:14px;text-align:center;color:var(--muted);}
+#tab-produtos #adminCategoriesProductsContainer table{width:100%;}
+#tab-produtos #adminCategoriesProductsContainer td input,#tab-produtos #adminCategoriesProductsContainer td select{max-width:100%;min-width:0;}
+@media(max-width:640px){
+ #adminProductCategoryNav{grid-template-columns:repeat(2,minmax(0,1fr));}
+ #tab-produtos #adminCategoriesProductsContainer .table-responsive{overflow:visible;border:0;}
+ #tab-produtos #adminCategoriesProductsContainer table,#tab-produtos #adminCategoriesProductsContainer tbody{display:block;width:100%;}
+ #tab-produtos #adminCategoriesProductsContainer thead{display:none;}
+ #tab-produtos #adminCategoriesProductsContainer tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0 0 10px;padding:10px;border:1px solid var(--border);border-radius:11px;background:var(--card);}
+ #tab-produtos #adminCategoriesProductsContainer td{display:flex;flex-direction:column;gap:4px;min-width:0;padding:3px;border:0!important;font-size:.72rem;}
+ #tab-produtos #adminCategoriesProductsContainer td:nth-child(1){grid-column:1/-1;}
+ #tab-produtos #adminCategoriesProductsContainer td:nth-child(8){grid-column:1/-1;}
+ #tab-produtos #adminCategoriesProductsContainer td:before{content:attr(data-label);font-size:.65rem;color:var(--muted);font-weight:700;}
+ #tab-produtos #adminCategoriesProductsContainer td input,#tab-produtos #adminCategoriesProductsContainer td select{width:100%;min-height:36px;font-size:.82rem;}
+ #tab-produtos #adminCategoriesProductsContainer td button{width:100%;min-height:36px;}
+}
+</style>
+
 </head>
 <body>
 <!-- TELA DE LOGIN NA NUVEM (SINCRONIA 9 APARELHOS) -->
@@ -933,7 +965,7 @@ label {
         <div class="card-header">
           <div>
             <h3>Planilha Diária Única (Turno 1 → Turno 2)</h3>
-            <small style="color:var(--muted);" id="planilhaDiariaSub">Mesma planilha diária compartilhada entre os dois turnos. O fechamento do Turno 1 alimenta automaticamente o saldo inicial do Turno 2.</small>
+            <small style="color:var(--muted);" id="planilhaDiariaSub">Visão consolidada dos dois turnos. Use a busca e os filtros por categoria para localizar produtos; a planilha apenas consulta os lançamentos e não altera quantidades.</small>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             <label class="btn-outline" style="cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
@@ -1175,6 +1207,7 @@ label {
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn-success" onclick="manualSave()">Salvar Tudo Agora</button>
             <button type="button" class="btn-outline" onclick="exportBackupJSON()">Baixar Backup (.json)</button>
+            <label class="btn-outline" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">Restaurar Backup (.json)<input type="file" accept=".json,application/json" style="display:none;" onchange="importBackupJSON(event)"></label>
             <button type="button" class="btn-warning" onclick="novoDia()">Iniciar Novo Dia</button>
           </div>
         </div>
@@ -2797,6 +2830,7 @@ var defaultState = {
     2: { status: "locked", openedAt: "", closedAt: "" }
   },
   products: buildInitialProducts(),
+  productOrderIds: [],
   shiftOperators: { t1: "", t2: "", t3: "", prevT3Op: "" },
   history: []
 };
@@ -3412,6 +3446,7 @@ function fecharTurno(t) {
     var vTurno = Number(sp[sellKey]) || 0;
     var rTurno = Number(sp["repT" + t]) || 0;
     turnoSnapshot.push({
+      productId: sp.id,
       barcode: sp.barcode || "",
       name: sp.name,
       category: sp.category,
@@ -3929,6 +3964,7 @@ function renderAvisosAjusteVitrineNoCaixa(t) {
 
 function renderCaixaTurno() {
   if (!currentUser || currentUser.role !== "caixa") return;
+  aplicarOrdemSalvaNoCatalogo();
   var t = activeShift;
   renderAvisosAjusteVitrineNoCaixa(t);
   var editable = isShiftEditable(t);
@@ -4616,6 +4652,7 @@ function setAdminProductCategory(category, button) {
 }
 
 function renderAdminSections() {
+  aplicarOrdemSalvaNoCatalogo();
   if (!currentUser || currentUser.role !== "admin") return;
 
   // Corrige também categorias antigas já gravadas na nuvem/localStorage.
@@ -4708,15 +4745,15 @@ function renderAdminSections() {
       var perCatSelect = catOptionsHtml.replace('value="' + p.category + '"', 'value="' + p.category + '" selected');
 
       rows += '<tr class="' + (p.noCount ? 'row-blocked' : '') + '">' +
-        '<td><input type="text" class="wide" value="' + p.name + '" onchange="editProd(' + p.id + ', \'name\', this.value)"></td>' +
-        '<td><input type="text" class="code-inp" value="' + (p.barcode || "") + '" placeholder="Código" onchange="editProd(' + p.id + ', \'barcode\', this.value)"></td>' +
-        '<td><select class="row-sel" onchange="editProd(' + p.id + ', \'category\', this.value)">' + perCatSelect + '</select></td>' +
-        '<td><input type="number" min="0" value="' + ent + '" onchange="editStockDirect(' + p.id + ', \'stockEntrada\', Number(this.value))"></td>' +
-        '<td><input type="number" min="0" value="' + vit + '" onchange="editStockDirect(' + p.id + ', \'stockVitrine\', Number(this.value))"></td>' +
-        '<td><input type="number" step="0.01" min="0" value="' + price + '" onchange="editProd(' + p.id + ', \'price\', Number(this.value))"></td>' +
+        '<td data-label="Produto"><input type="text" class="wide" value="' + p.name + '" onchange="editProd(' + p.id + ', \'name\', this.value)"></td>' +
+        '<td data-label="Código"><input type="text" class="code-inp" value="' + (p.barcode || "") + '" placeholder="Código" onchange="editProd(' + p.id + ', \'barcode\', this.value)"></td>' +
+        '<td data-label="Categoria"><select class="row-sel" onchange="editProd(' + p.id + ', \'category\', this.value)">' + perCatSelect + '</select></td>' +
+        '<td data-label="Depósito"><input type="number" min="0" value="' + ent + '" onchange="editStockDirect(' + p.id + ', \'stockEntrada\', Number(this.value))"></td>' +
+        '<td data-label="Vitrine"><input type="number" min="0" value="' + vit + '" onchange="editStockDirect(' + p.id + ', \'stockVitrine\', Number(this.value))"></td>' +
+        '<td data-label="Preço (R$)"><input type="number" step="0.01" min="0" value="' + price + '" onchange="editProd(' + p.id + ', \'price\', Number(this.value))"></td>' +
 
-        '<td><label style="display:inline-flex; align-items:center; gap:5px; font-size:0.82rem; font-weight:bold; cursor:pointer;"><input type="checkbox" ' + (p.noCount ? 'checked' : '') + ' onchange="toggleNoCount(' + p.id + ', this.checked)"> Bloquear</label></td>' +
-        '<td><button type="button" class="btn-danger" onclick="deleteProd(' + p.id + ')">Excluir</button></td>' +
+        '<td data-label="Contagem"><label style="display:inline-flex; align-items:center; gap:5px; font-size:0.82rem; font-weight:bold; cursor:pointer;"><input type="checkbox" ' + (p.noCount ? 'checked' : '') + ' onchange="toggleNoCount(' + p.id + ', this.checked)"> Bloquear</label></td>' +
+        '<td data-label="Ações"><button type="button" class="btn-danger" onclick="deleteProd(' + p.id + ')">Excluir</button></td>' +
       '</tr>';
     }
 
@@ -4809,6 +4846,12 @@ function renderHistorico() {
         var tRows = "";
         for (var j = 0; j < h.items.length; j++) {
           var it = h.items[j] || {};
+          var codigoHistorico = it.barcode || it.code || it.codigo || "";
+          var produtoAtualHist = state.products.find(function(prodAtual) {
+            return (it.productId !== undefined && String(prodAtual.id) === String(it.productId)) || (codigoHistorico && String(prodAtual.barcode || "") === String(codigoHistorico));
+          });
+          var nomeHistorico = it.name || it.nome || it.productName || it.produto || (produtoAtualHist && produtoAtualHist.name) || "Produto sem nome (código " + (codigoHistorico || "não informado") + ")";
+          var categoriaHistorico = it.category || it.categoria || (produtoAtualHist && produtoAtualHist.category) || "-";
           var divParts = [];
           // Compatibilidade: alguns fechamentos antigos podem não ter gravado
           // diffIn/diffOut. Recalcula a diferença a partir dos valores salvos.
@@ -4830,12 +4873,13 @@ function renderHistorico() {
           }
           var hasDiv = divParts.length > 0;
           var totalUnHist = Number(it.totalUn) || 0;
-          if (totalUnHist === 0 && reposicaoNum === 0 && !hasDiv && inValNum === null && outValNum === null) continue;
+          var hasMovementHist = totalUnHist !== 0 || reposicaoNum !== 0 || inValNum !== null || outValNum !== null;
+          if (!hasMovementHist && !hasDiv) continue;
 
           tRows += '<tr class="' + (hasDiv ? 'row-falta' : '') + '">' +
-            '<td><small>' + escapeHistoricoText(it.barcode || "-") + '</small></td>' +
-            '<td><strong>' + escapeHistoricoText(it.name || "Produto sem nome") + '</strong></td>' +
-            '<td><small>' + escapeHistoricoText(it.category || "-") + '</small></td>' +
+            '<td><small>' + escapeHistoricoText(codigoHistorico || "-") + '</small></td>' +
+            '<td><strong>' + escapeHistoricoText(nomeHistorico) + '</strong></td>' +
+            '<td><small>' + escapeHistoricoText(categoriaHistorico) + '</small></td>' +
             '<td><strong>' + (Number(it.stockEntrada) || 0) + ' un</strong></td>' +
             '<td>' + (it.noCount ? "Bloq." : (inValNum !== null ? inValNum : inicialNum)) + '</td>' +
             '<td>' + reposicaoNum + ' un</td>' +
@@ -5296,8 +5340,13 @@ function exportBackupJSON() {
 }
 
 function importBackupJSON(event) {
-  var file = event.target.files[0];
+  var input = event && event.target;
+  var file = input && input.files && input.files[0];
   if (!file) return;
+  if (!confirm("ATENÇÃO: restaurar este backup substituirá os dados atuais deste sistema (produtos, turnos, histórico e acessos). Deseja continuar?")) {
+    input.value = "";
+    return;
+  }
   var reader = new FileReader();
   reader.onload = function(e) {
     try {
@@ -5309,7 +5358,9 @@ function importBackupJSON(event) {
         if (!state.shiftOperators) state.shiftOperators = { t1: "", t2: "", t3: "", prevT3Op: "" };
         if (!state.shiftsState || !state.shiftsState[1] || !state.shiftsState[2]) state.shiftsState = JSON.parse(JSON.stringify(defaultState.shiftsState));
         delete state.shiftsState[3];
+        if (!Array.isArray(state.productOrderIds)) state.productOrderIds = [];
         recalculateStocksFromDay();
+        aplicarOrdemSalvaNoCatalogo();
         manualSave();
         renderAll();
         populateLoginUsers();
@@ -5319,6 +5370,8 @@ function importBackupJSON(event) {
       }
     } catch (err) {
       alert("Erro ao ler o arquivo de backup.");
+    } finally {
+      if (input) input.value = "";
     }
   };
   reader.readAsText(file, "UTF-8");
@@ -5656,6 +5709,7 @@ var diariaSearch = "";
 var diariaHideBlocked = false;
 
 function renderPlanilhaDiaria() {
+  aplicarOrdemSalvaNoCatalogo();
   var tbody = document.getElementById("tbody-diaria");
   var catBar = document.getElementById("catBar-diaria");
   var resumo = document.getElementById("diariaResumo");
@@ -5766,6 +5820,8 @@ window.addEventListener("storage", function(ev) {
       var updated = JSON.parse(ev.newValue);
       if (updated && Array.isArray(updated.products)) {
         state = Object.assign({}, JSON.parse(JSON.stringify(defaultState)), updated);
+        if (!Array.isArray(state.productOrderIds)) state.productOrderIds = [];
+        aplicarOrdemSalvaNoCatalogo();
         if (currentUser) renderAll();
         populateLoginUsers();
       }
@@ -5803,7 +5859,7 @@ var turnFunctionCategory = "menu";
 function renderTurnFunctionNav(){
   var el=document.getElementById("turnFunctionNav"); if(!el) return;
   var cards=document.getElementById("mobileShiftCards");
-  var showProducts=turnFunctionCategory !== "menu" && turnFunctionCategory !== "tools";
+  var showProducts=turnFunctionCategory !== "menu" && turnFunctionCategory !== "tools" && turnFunctionCategory !== "order";
   if(cards) cards.style.setProperty("display", showProducts ? "grid" : "none", "important");
   var caption=document.getElementById("turnViewCaption");
   if(caption) caption.style.display=turnFunctionCategory === "menu" ? "none" : "block";
@@ -5811,10 +5867,16 @@ function renderTurnFunctionNav(){
   var utilityButtons=document.getElementById("shiftUtilityButtons");
   var catBar=document.getElementById("catBar-caixa");
   var showTools=turnFunctionCategory === "tools";
-  var showProductFilters=turnFunctionCategory !== "menu" && !showTools;
+  var showOrder=turnFunctionCategory === "order";
+  var showProductFilters=turnFunctionCategory !== "menu" && !showTools && !showOrder;
   if(operatorBox) operatorBox.style.display=showTools ? "flex" : "none";
   if(utilityButtons) utilityButtons.style.display=showTools ? "flex" : "none";
   if(catBar) catBar.style.display=showProductFilters ? "flex" : "none";
+  if(showOrder){
+    el.innerHTML='<div class="turn-current-toolbar"><button class="turn-back-button" type="button" onclick="setTurnFunctionCategory(\'menu\')">← Categorias</button><span class="turn-current-label">ORDEM DOS PRODUTOS</span></div><div class="turn-order-panel"><p>Use as setas para colocar os produtos na sequência desejada. Isso muda somente a exibição, sem alterar estoque, vendas ou contagens.</p><div class="turn-order-actions"><input id="turnOrderSearch" type="search" placeholder="Buscar produto ou código..." oninput="renderTurnProductOrder()"><button type="button" class="btn-success" onclick="saveTurnProductOrder()">Salvar ordem</button></div><div id="turnProductOrderList"></div></div>';
+    renderTurnProductOrder();
+    return;
+  }
   var items=[
     ["overview","📊","Resumo do turno","Produtos, depósito e situação geral"],
     ["initial","🔢","Contagem inicial","Abertura da vitrine"],
@@ -5822,6 +5884,7 @@ function renderTurnFunctionNav(){
     ["sales","🛒","Vendas","Saída de unidades da vitrine"],
     ["closing","🏁","Fechamento","Contagem final do turno"],
     ["differences","⚠️","Sobras e faltas","Conferência das diferenças"],
+    ["order","⇅","Organizar produtos","Defina a ordem em que os produtos aparecem"],
     ["tools","🧰","Operador e ferramentas","Nome, câmera, salvar e exportar"]
   ];
   if(turnFunctionCategory === "menu"){
@@ -5832,9 +5895,53 @@ function renderTurnFunctionNav(){
   }
 }
 function setTurnFunctionCategory(category){
+  if(category === "order") turnProductOrderDraft=state.products.slice();
+  else if(turnFunctionCategory === "order") turnProductOrderDraft=null;
   turnFunctionCategory=category; renderTurnFunctionNav(); sincronizarCartoesMobileComTabela();
-  var labels={menu:"Escolha uma categoria para continuar",overview:"Resumo e identificação dos produtos",initial:"Lançamento da contagem de abertura da vitrine",replenishment:"Registro de reposições que reduzem o depósito",sales:"Lançamento das vendas, que reduzem somente a vitrine",closing:"Contagem final e conferência do previsto",differences:"Conferência de sobras, faltas e divergências",tools:"Nome do operador, leitura por câmera, salvar lançamentos e exportar CSV"};
+  var labels={menu:"Escolha uma categoria para continuar",overview:"Resumo e identificação dos produtos",initial:"Lançamento da contagem de abertura da vitrine",replenishment:"Registro de reposições que reduzem o depósito",sales:"Lançamento das vendas, que reduzem somente a vitrine",closing:"Contagem final e conferência do previsto",differences:"Conferência de sobras, faltas e divergências",order:"Organize a sequência dos produtos. A ordem será salva e sincronizada, sem alterar os lançamentos.",tools:"Nome do operador, leitura por câmera, salvar lançamentos e exportar CSV"};
   var el=document.getElementById("turnViewCaption"); if(el) el.textContent=labels[category]||labels.menu;
+}
+
+function aplicarOrdemSalvaNoCatalogo(){
+  if(!Array.isArray(state.productOrderIds) || !state.productOrderIds.length || !Array.isArray(state.products)) return;
+  var positions=new Map(state.productOrderIds.map(function(id,index){return [String(id),index];}));
+  state.products.sort(function(a,b){
+    var pa=positions.has(String(a.id))?positions.get(String(a.id)):Number.MAX_SAFE_INTEGER;
+    var pb=positions.has(String(b.id))?positions.get(String(b.id)):Number.MAX_SAFE_INTEGER;
+    return pa-pb;
+  });
+}
+var turnProductOrderDraft = null;
+function renderTurnProductOrder(){
+  var list=document.getElementById("turnProductOrderList");
+  var search=document.getElementById("turnOrderSearch");
+  if(!list) return;
+  if(!Array.isArray(turnProductOrderDraft)) turnProductOrderDraft=state.products.slice();
+  var q=search?search.value.trim().toLowerCase():"";
+  var rows=[];
+  turnProductOrderDraft.forEach(function(prod,index){
+    var name=String(prod.name||""); var code=String(prod.barcode||"");
+    if(q && name.toLowerCase().indexOf(q)===-1 && code.toLowerCase().indexOf(q)===-1) return;
+    rows.push('<div class="turn-order-item"><span class="turn-order-number">'+(index+1)+'</span><div class="turn-order-name"><strong>'+escapeHistoricoText(name)+'</strong><small>'+escapeHistoricoText(code||"Sem código")+' · '+escapeHistoricoText(prod.category||"Geral")+'</small></div><div class="turn-order-buttons"><button type="button" aria-label="Mover para cima" onclick="moveTurnProductOrder('+index+',-1)">↑</button><button type="button" aria-label="Mover para baixo" onclick="moveTurnProductOrder('+index+',1)">↓</button></div></div>');
+  });
+  list.innerHTML=rows.join("")||'<p class="turn-order-empty">Nenhum produto encontrado.</p>';
+}
+function moveTurnProductOrder(index,direction){
+  if(!Array.isArray(turnProductOrderDraft)) turnProductOrderDraft=state.products.slice();
+  var next=index+direction;
+  if(next<0||next>=turnProductOrderDraft.length) return;
+  var moved=turnProductOrderDraft.splice(index,1)[0];
+  turnProductOrderDraft.splice(next,0,moved);
+  renderTurnProductOrder();
+}
+function saveTurnProductOrder(){
+  if(Array.isArray(turnProductOrderDraft)) state.products=turnProductOrderDraft.slice();
+  state.productOrderIds=state.products.map(function(prod){return String(prod.id);});
+  turnProductOrderDraft=null;
+  manualSave();
+  renderAll();
+  setTurnFunctionCategory("order");
+  alert("Ordem dos produtos salva e sincronizada.");
 }
 
 function sincronizarCartoesMobileComTabela() {
@@ -6180,14 +6287,8 @@ function salvarNovaOrdemProdutos() {
   alert("✅ Ordem dos produtos salva e aplicada em todas as telas!");
 }
 
-// Garante a criação da aba a cada 1 segundo até o login ser concluído
-setInterval(() => {
-  injetarAbaOrdenacao();
-}, 1000);
-
 window.addEventListener("DOMContentLoaded", () => {
-  aplicarOrdemPersonalizadaNosProdutos();
-  injetarAbaOrdenacao();
+  aplicarOrdemSalvaNoCatalogo();
 });
 
 </script>
