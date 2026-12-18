@@ -3395,8 +3395,14 @@ function isShiftEditable(t) {
 
 function canOpenShift(t) {
   if (t !== 1 && t !== 2) return false;
-  if (t === 1) return true;
-  return state.shiftsState[t - 1] && state.shiftsState[t - 1].status === "closed";
+  var s1 = state.shiftsState[1] || {};
+  var s2 = state.shiftsState[2] || {};
+  // Um novo ciclo só pode começar pelo Turno 1 depois que ambos foram fechados.
+  if (t === 1) {
+    return s1.status === "locked" || (s1.status === "closed" && s2.status === "closed");
+  }
+  // O Turno 2 só abre quando estiver bloqueado aguardando o fechamento do Turno 1.
+  return s1.status === "closed" && s2.status === "locked";
 }
 
 function verificarSenhaAberturaTurno(t, pin) {
@@ -3456,8 +3462,16 @@ function confirmarAbrirTurnoComSenha() {
 
   var openedAt = nowDateTimeBR();
   state.shiftsState[t].status = "open";
-  if (!state.shiftsState[t].openedAt) {
-    state.shiftsState[t].openedAt = openedAt;
+  state.shiftsState[t].openedAt = openedAt;
+  // Remove apenas a marca de fechamento do turno que está sendo reaberto;
+  // o registro histórico do fechamento anterior permanece intacto.
+  state.shiftsState[t].closedAt = "";
+  // Ao iniciar um novo ciclo pelo Turno 1, prepara o Turno 2 como bloqueado,
+  // sem tocar no histórico dos fechamentos anteriores.
+  if (t === 1 && state.shiftsState[2] && state.shiftsState[2].status === "closed") {
+    state.shiftsState[2].status = "locked";
+    state.shiftsState[2].closedAt = "";
+    state.shiftsState[2].openedAt = "";
   }
   activeShift = t;
 
@@ -3583,7 +3597,7 @@ function renderShiftBanner() {
       var curSt = state.shiftsState[k].status;
       if (curSt === "open") {
         btnsHtml += '<button type="button" class="btn-warning" onclick="fecharTurno(' + k + ')">Fechar Turno ' + k + '</button>';
-      } else if (curSt === "locked" && canOpenShift(k)) {
+      } else if ((curSt === "locked" || curSt === "closed") && canOpenShift(k)) {
         btnsHtml += '<button type="button" class="btn-primary" onclick="abrirTurno(' + k + ')">Abrir Turno ' + k + ' (Senha)</button>';
       } else if (curSt === "closed") {
         btnsHtml += '<button type="button" class="btn-outline" onclick="reabrirTurnoAdmin(' + k + ')">Reabrir Turno ' + k + ' (ADM)</button>';
@@ -3595,7 +3609,7 @@ function renderShiftBanner() {
     titleEl.textContent = "CONTROLE DO TURNO " + activeShift + " · " + lockMsg;
     if (mySt === "open") {
       btnsHtml += '<button type="button" class="btn-warning" onclick="fecharTurno(' + activeShift + ')">Fechar Turno ' + activeShift + '</button>';
-    } else if (mySt === "locked" && canOpenShift(activeShift)) {
+    } else if ((mySt === "locked" || mySt === "closed") && canOpenShift(activeShift)) {
       btnsHtml += '<button type="button" class="btn-primary" onclick="abrirTurno(' + activeShift + ')">Abrir Turno ' + activeShift + ' (Senha)</button>';
     }
   }
