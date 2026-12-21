@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Controle de Estoque - Posto Planalto (v16)</title>
+<title>Controle de Estoque - Posto Planalto (v17 Ajustado)</title>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1116,6 +1116,14 @@ label {
           <button type="button" class="btn-outline" onclick="exportHistoricoJSON()">Baixar Registro (.json)</button>
         </div>
         <div id="historicoContainer"></div>
+      </div>
+    </div>
+
+    <div id="tab-ajustar-caixas" class="tab-content hidden">
+      <div class="card">
+        <div class="card-header"><h3>Ajustar qualquer caixa fechado</h3></div>
+        <p style="color:var(--muted);margin:0 0 12px;">Área exclusiva do ADM. Selecione um fechamento arquivado e corrija contagem inicial, reposição, vendas, ajuste de vitrine ou contagem final. Toda correção fica registrada na auditoria.</p>
+        <div id="closedShiftEditor"></div>
       </div>
     </div>
 
@@ -3568,6 +3576,19 @@ function finalizarCicloTurnosSeConcluido(closedAt) {
 }
 
 function fecharTurno(t) {
+  if (!currentUser || (currentUser.role !== "admin" && Number(currentUser.shift) !== Number(t))) { alert("Você não tem permissão para fechar este caixa."); return; }
+  var faltandoContagem = [];
+  for (var checkIdx = 0; checkIdx < state.products.length; checkIdx++) {
+    var checkProduct = state.products[checkIdx];
+    var checkKey = "outT" + t;
+    if (!checkProduct.noCount && (checkProduct[checkKey] === "" || checkProduct[checkKey] === null || checkProduct[checkKey] === undefined)) {
+      faltandoContagem.push(checkProduct.name || ("Produto " + checkProduct.id));
+    }
+  }
+  if (faltandoContagem.length) {
+    alert("Não é possível fechar o Turno " + t + ". Ainda faltam " + faltandoContagem.length + " contagens finais.\n\n" + faltandoContagem.slice(0, 12).join("\n") + (faltandoContagem.length > 12 ? "\n... e mais produtos." : "") + "\n\nPreencha a contagem final ou bloqueie no ADM os produtos que não precisam de contagem.");
+    return;
+  }
   if (!confirm("Deseja fechar o Turno " + t + "? Isso registrará a data e hora do fechamento e liberará o próximo turno.")) return;
 
   var closedAt = nowDateTimeBR();
@@ -3579,9 +3600,6 @@ function fecharTurno(t) {
   for (var i = 0; i < state.products.length; i++) {
     var p = state.products[i];
     var calc = calcProductTurn(p, t);
-    if (!p.noCount && (p[outKey] === "" || p[outKey] === null || p[outKey] === undefined)) {
-      p[outKey] = calc.esperadoSaida;
-    }
     var vendidosTurno = Number(p[sellKey]) || 0;
     totalUn += vendidosTurno;
     totalFat += vendidosTurno * (Number(p.price) || 0);
@@ -3754,6 +3772,138 @@ function renderLastClosedShiftView() {
     '<small style="display:block;margin-top:10px;color:var(--muted);">Visualização somente leitura. Este painel mostra sempre o fechamento de turno mais recente e não permite alterar os dados.</small>';
 }
 
+var closedShiftEditorIndex = -1;
+function renderClosedShiftEditor() {
+  var root = document.getElementById("closedShiftEditor");
+  if (!root) return;
+  if (!currentUser || currentUser.role !== "admin") {
+    root.innerHTML = '<p style="color:var(--red-text);font-weight:bold;">Acesso restrito ao ADM.</p>';
+    return;
+  }
+  var closed = [];
+  (state.history || []).forEach(function(h, idx) {
+    if (h && h.type === "turno" && Array.isArray(h.items)) closed.push({index:idx, record:h});
+  });
+  if (!closed.length) {
+    root.innerHTML = '<p style="color:var(--muted);">Ainda não existem caixas fechados com detalhamento por produto para ajustar.</p>';
+    return;
+  }
+  var options = '<option value="">Selecione um caixa fechado...</option>';
+  closed.forEach(function(entry) {
+    var h = entry.record;
+    var turn = Number(h.turnNum) || String(h.shift || "Caixa");
+    var operator = Number(h.turnNum) === 1 ? (h.opT1 || "") : (h.opT2 || "");
+    var label = (h.date || "Data sem registro") + " — Turno " + turn + (operator ? " — " + operator : "");
+    options += '<option value="' + entry.index + '"' + (closedShiftEditorIndex === entry.index ? ' selected' : '') + '>' + escapeHistoricoText(label) + '</option>';
+  });
+  var selected = closed.find(function(x){ return x.index === closedShiftEditorIndex; });
+  var html = '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px;">' +
+    '<label for="closedShiftSelect" style="font-weight:700;">Caixa fechado:</label>' +
+    '<select id="closedShiftSelect" onchange="selectClosedShiftToEdit(this.value)" style="min-width:min(100%,320px);padding:10px;border-radius:8px;background:var(--card);color:var(--text);border:1px solid var(--border);">' + options + '</select>' +
+    '<button type="button" class="btn-outline" onclick="renderClosedShiftEditor()">Atualizar lista</button></div>';
+  if (!selected) {
+    html += '<p style="color:var(--muted);">Os fechamentos disponíveis aparecem na lista acima. A edição não altera o saldo do ciclo atual; corrige somente o registro histórico selecionado.</p>';
+    root.innerHTML = html;
+    return;
+  }
+  var h = selected.record;
+  html += '<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;margin-bottom:12px;">' +
+    '<strong>' + escapeHistoricoText(h.shift || ("Turno " + h.turnNum)) + ' • ' + escapeHistoricoText(h.date || "") + '</strong>' +
+    '<div style="color:var(--muted);font-size:12px;margin-top:4px;">Unidades vendidas: ' + (Number(h.totalUn)||0) + ' • Total: ' + formatBRL(Number(h.totalFat)||0) + '</div></div>';
+  html += '<div class="table-responsive"><table><thead><tr><th>Código</th><th>Produto</th><th>Cont. inicial</th><th>Reposição</th><th>Vendas</th><th>Ajuste vitrine</th><th>Cont. final</th></tr></thead><tbody>';
+  h.items.forEach(function(it, itemIndex) {
+    if (!it || it.noCount) return;
+    var vals = [
+      ['inVal', it.inVal], ['repVal', it.repVal], ['sellVal', it.sellVal], ['ajusteVal', it.ajusteVal], ['outVal', it.outVal]
+    ];
+    html += '<tr><td>' + escapeHistoricoText(it.barcode || '-') + '</td><td><strong>' + escapeHistoricoText(it.name || 'Produto') + '</strong></td>';
+    vals.forEach(function(pair) {
+      var value = pair[1] === null || pair[1] === undefined ? '' : pair[1];
+      html += '<td><input inputmode="numeric" type="number" min="0" step="1" data-closed-item="' + itemIndex + '" data-closed-field="' + pair[0] + '" value="' + escapeHistoricoText(String(value)) + '" style="width:88px;max-width:100%;padding:7px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text);"></td>';
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table></div>';
+  html += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;"><button type="button" class="btn-success" onclick="saveClosedShiftEdits(' + selected.index + ')">Salvar correções do caixa</button><button type="button" class="btn-outline" onclick="renderClosedShiftEditor()">Descartar alterações</button></div>';
+  html += '<p style="font-size:12px;color:var(--muted);margin-top:10px;">A correção fica identificada com data, usuário ADM e valores anteriores. O estoque atual e outros turnos não são alterados retroativamente.</p>';
+  if (Array.isArray(h.adjustmentLog) && h.adjustmentLog.length) {
+    html += '<details style="margin-top:14px;"><summary style="cursor:pointer;font-weight:700;">Auditoria de correções (' + h.adjustmentLog.length + ')</summary>';
+    h.adjustmentLog.slice().reverse().forEach(function(log) {
+      html += '<p style="font-size:12px;border-bottom:1px solid var(--border);padding:7px 0;">' + escapeHistoricoText(log.at || '') + ' • ' + escapeHistoricoText(log.by || 'ADM') + ' • ' + escapeHistoricoText(log.summary || 'Correção registrada') + '</p>';
+    });
+    html += '</details>';
+  }
+  root.innerHTML = html;
+}
+function selectClosedShiftToEdit(value) {
+  closedShiftEditorIndex = value === '' ? -1 : Number(value);
+  renderClosedShiftEditor();
+}
+function saveClosedShiftEdits(historyIndex) {
+  if (!currentUser || currentUser.role !== "admin") { alert("Somente o ADM pode ajustar caixas fechados."); return; }
+  var h = state.history && state.history[historyIndex];
+  if (!h || h.type !== "turno" || !Array.isArray(h.items)) { alert("Fechamento não encontrado."); return; }
+  var inputs = document.querySelectorAll('#closedShiftEditor [data-closed-item]');
+  var changes = [];
+  var invalidClosedShiftValue = false;
+  inputs.forEach(function(input) {
+    var itemIndex = Number(input.getAttribute('data-closed-item'));
+    var field = input.getAttribute('data-closed-field');
+    var raw = String(input.value).trim();
+    if (raw !== '' && (!Number.isFinite(Number(raw)) || Number(raw) < 0 || !Number.isInteger(Number(raw)))) {
+      invalidClosedShiftValue = true;
+      return;
+    }
+    var item = h.items[itemIndex];
+    if (!item) return;
+    var oldValue = item[field] === undefined || item[field] === null ? '' : item[field];
+    var newValue = raw === '' ? '' : Number(raw);
+    if (String(oldValue) !== String(newValue)) changes.push({itemIndex:itemIndex, field:field, oldValue:oldValue, newValue:newValue});
+  });
+  if (invalidClosedShiftValue) { alert("Informe somente unidades inteiras e não negativas em todos os campos."); return; }
+  if (!changes.length) { alert("Nenhuma alteração foi feita."); return; }
+  if (!confirm("Confirma " + changes.length + " correção(ões) neste caixa fechado? O saldo atual do estoque não será alterado.")) return;
+  var summaryNames = [];
+  changes.forEach(function(change) {
+    var it = h.items[change.itemIndex];
+    it[change.field] = change.newValue;
+    if (summaryNames.indexOf(it.name) === -1) summaryNames.push(it.name);
+  });
+  var totalUn = 0, totalFat = 0;
+  h.items.forEach(function(it) {
+    var inicial = Number(it.vitrineInicial) || 0;
+    var inVal = it.inVal !== '' && it.inVal !== null && it.inVal !== undefined ? Number(it.inVal) : null;
+    var rep = Number(it.repVal) || 0;
+    var sell = Number(it.sellVal) || 0;
+    var ajuste = Number(it.ajusteVal) || 0;
+    var base = inVal === null ? inicial : inVal;
+    var esperadoFinal = base + rep - sell - ajuste;
+    var outVal = it.outVal !== '' && it.outVal !== null && it.outVal !== undefined ? Number(it.outVal) : null;
+    it.diffIn = it.noCount || inVal === null ? 0 : inVal - inicial;
+    it.diffOut = it.noCount || outVal === null ? 0 : outVal - esperadoFinal;
+    if (outVal !== null) it.vitrineFinal = outVal; else it.vitrineFinal = esperadoFinal;
+    it.totalUn = sell;
+    it.totalVal = sell * (Number(it.price) || 0);
+    totalUn += sell;
+    totalFat += sell * (Number(it.price) || 0);
+  });
+  h.totalUn = totalUn;
+  h.totalFat = totalFat;
+  if (!Array.isArray(h.adjustmentLog)) h.adjustmentLog = [];
+  h.adjustmentLog.push({
+    at: nowDateTimeBR(),
+    by: currentUser.name || 'ADM',
+    summary: changes.length + ' campo(s) corrigido(s): ' + summaryNames.slice(0, 5).join(', ') + (summaryNames.length > 5 ? ' e outros' : ''),
+    changes: changes
+  });
+  h.adjustedAt = nowDateTimeBR();
+  h.adjustedBy = currentUser.name || 'ADM';
+  saveState();
+  renderClosedShiftEditor();
+  renderHistorico();
+  alert("Correções salvas no histórico do caixa. O estoque atual foi preservado.");
+}
+
 function populateLoginUsers() {
   var sel = document.getElementById("loginUserSelect");
   if (!sel) return;
@@ -3877,6 +4027,7 @@ function buildNavigation() {
           '<button type="button" class="adm-menu-card" onclick="openTab(\'vendidos\', this)"><span class="adm-menu-icon">🛒</span><span class="adm-menu-title">Vendidos no Dia</span><span class="adm-menu-desc">Consulta das vendas registradas</span></button>' +
           '<button type="button" class="adm-menu-card" onclick="openTab(\'divergencias\', this)"><span class="adm-menu-icon">⚠️</span><span class="adm-menu-title">Sobras e Faltas</span><span class="adm-menu-desc">Conferência das divergências</span></button>' +
           '<button type="button" class="adm-menu-card" onclick="openTab(\'historico\', this)"><span class="adm-menu-icon">🕘</span><span class="adm-menu-title">Histórico</span><span class="adm-menu-desc">Consultas por data e turno</span></button>' +
+          '<button type="button" class="adm-menu-card" onclick="openTab(\'ajustar-caixas\', this)"><span class="adm-menu-icon">🛠️</span><span class="adm-menu-title">Ajustar Caixas Fechados</span><span class="adm-menu-desc">Corrigir qualquer fechamento já arquivado</span></button>' +
           '<button type="button" class="adm-menu-card" onclick="openTab(\'usuarios\', this)"><span class="adm-menu-icon">🔐</span><span class="adm-menu-title">Acessos e Senhas</span><span class="adm-menu-desc">Gerenciamento dos usuários</span></button>' +
         '</div>' +
       '</div>' +
@@ -3892,7 +4043,7 @@ function buildNavigation() {
 }
 
 function openTab(tabId, btnEl) {
-  if (tabId === "planilha-diaria" && (!currentUser || currentUser.role !== "admin")) return;
+  if ((tabId === "planilha-diaria" || tabId === "ajustar-caixas" || tabId === "historico" || tabId === "produtos" || tabId === "usuarios") && (!currentUser || currentUser.role !== "admin")) return;
   var tabs = document.querySelectorAll(".tab-content");
   for (var i = 0; i < tabs.length; i++) tabs[i].classList.add("hidden");
   var targetTab = document.getElementById("tab-" + tabId);
@@ -3914,6 +4065,7 @@ function openTab(tabId, btnEl) {
   }
   renderAll();
   if (tabId === "produtos") setAdminProductCategory(adminProductCategory, null);
+  if (tabId === "ajustar-caixas") renderClosedShiftEditor();
 }
 
 function showAdminDashboard() {
@@ -4567,8 +4719,13 @@ function exportVendasCSV() {
     ].join(sep)
   ];
 
+  var archivedDay = (state.history || []).find(function(h) { return h && h.type === "dia" && Array.isArray(h.items); });
+  var hasActiveMovements = state.products.some(function(p) { return (Number(p.sellT1)||0) || (Number(p.sellT2)||0) || (Number(p.repT1)||0) || (Number(p.repT2)||0) || (p.inT1!=="" && p.inT1!==undefined) || (p.inT2!=="" && p.inT2!==undefined) || (p.outT1!=="" && p.outT1!==undefined) || (p.outT2!=="" && p.outT2!==undefined); });
+  var archivedById = new Map();
+  if (archivedDay && !hasActiveMovements) archivedDay.items.forEach(function(item) { archivedById.set(String(item.productId), item); });
   for (var i = 0; i < state.products.length; i++) {
     var p = state.products[i];
+    var archived = archivedById.get(String(p.id));
     var entNum = Number(p.stockEntrada) || 0;
     var vitInitNum = Number(p._baseVitrine !== undefined ? p._baseVitrine : p.stockVitrine) || 0;
     var vitExportNum = Number(p.stockVitrine) || 0;
@@ -4576,8 +4733,8 @@ function exportVendasCSV() {
     var vitInit = String(vitInitNum).replace(".", ",");
     var vitExport = String(vitExportNum).replace(".", ",");
     var precoNum = Number(p.price) || 0;
-    var v1 = Number(p.sellT1) || 0;
-    var v2 = Number(p.sellT2) || 0;
+    var v1 = archived ? (Number(archived.sellT1) || 0) : (Number(p.sellT1) || 0);
+    var v2 = archived ? (Number(archived.sellT2) || 0) : (Number(p.sellT2) || 0);
     var totUn = v1 + v2;
     var totVal = (totUn * precoNum).toFixed(2).replace(".", ",");
     var precoStr = precoNum.toFixed(2).replace(".", ",");
@@ -4590,20 +4747,21 @@ function exportVendasCSV() {
       vitInit,
       vitExport,
       precoStr,
-      p.inT1 !== "" ? p.inT1 : "",
-      Number(p.repT1) || 0,
+      archived ? (archived.inT1 !== "" ? archived.inT1 : "") : (p.inT1 !== "" ? p.inT1 : ""),
+      archived ? (Number(archived.repT1) || 0) : (Number(p.repT1) || 0),
       v1,
-      p.outT1 !== "" ? p.outT1 : "",
-      p.inT2 !== "" ? p.inT2 : "",
-      Number(p.repT2) || 0,
+      archived ? (archived.outT1 !== "" ? archived.outT1 : "") : (p.outT1 !== "" ? p.outT1 : ""),
+      archived ? (archived.inT2 !== "" ? archived.inT2 : "") : (p.inT2 !== "" ? p.inT2 : ""),
+      archived ? (Number(archived.repT2) || 0) : (Number(p.repT2) || 0),
       v2,
-      p.outT2 !== "" ? p.outT2 : "",
+      archived ? (archived.outT2 !== "" ? archived.outT2 : "") : (p.outT2 !== "" ? p.outT2 : ""),
       totUn,
       totVal,
       p.noCount ? "Sim" : "Nao"
     ].join(sep));
   }
 
+  if (archivedById.size) lines.unshift('"EXPORTAÇÃO DO ÚLTIMO CICLO FECHADO — DADOS DO HISTÓRICO"');
   var blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
   var url = URL.createObjectURL(blob);
   var a = document.createElement("a");
@@ -4986,8 +5144,8 @@ function renderHistorico() {
     container.innerHTML = '<p style="color:var(--red-text); font-weight:bold;">Acesso restrito ao Administrador (ADM).</p>';
     return;
   }
-  if (!state.history || state.history.length === 0 || !state.history.some(function(registro) { return registro && registro.type === "turno"; })) {
-    container.innerHTML = '<p style="color:var(--muted);">Nenhum fechamento individual de turno registrado ainda. Os fechamentos do Turno 1 e do Turno 2 aparecerão aqui para consulta.</p>';
+  if (!state.history || state.history.length === 0 || !state.history.some(function(registro) { return registro && (registro.type === "turno" || registro.type === "dia"); })) {
+    container.innerHTML = '<p style="color:var(--muted);">Nenhum fechamento de turno ou ciclo registrado ainda.</p>';
     return;
   }
   var html = "";
@@ -5010,10 +5168,6 @@ function renderHistorico() {
   for (var vi = 0; vi < indicesHistoricoVisiveis.length; vi++) {
     var i = indicesHistoricoVisiveis[vi];
     var h = state.history[i];
-    // O ADM consulta somente fechamentos individuais dos turnos.
-    // Registros de fechamento completo do dia permanecem preservados nos dados,
-    // mas não são exibidos nesta tela para evitar duplicidade com T1 e T2.
-    if (h && h.type !== "turno") continue;
     var isExpanded = (expandedHistoryIdx === i);
     var isTurno = (h.type === "turno");
 
@@ -5135,7 +5289,7 @@ function renderHistorico() {
         '</div>' +
         btnsHtml +
       '</div>' +
-      '<div style="font-size:0.85rem; color:var(--muted);">Turnos: T1 (' + (h.opT1 || "-") + ') • T2 (' + (h.opT2 || "-") + ')</div>' +
+      '<div style="font-size:0.85rem; color:var(--muted);">' + (isTurno ? ('Operador: ' + ((Number(h.turnNum) === 1 ? h.opT1 : h.opT2) || "-")) : ('Turnos: T1 (' + (h.opT1 || "-") + ') • T2 (' + (h.opT2 || "-") + ')')) + '</div>' +
       detailsHtml +
     '</div>';
   }
