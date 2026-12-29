@@ -784,33 +784,33 @@ label {
 
 
 <style id="adm-gold-and-overview-style">
-#tab-produtos, #tab-planilha-diaria { --adm-gold:#9a7416; --adm-gold-soft:#f7f0d8; }
+#tab-produtos, #tab-planilha-diaria { --adm-gold:#e5c158; --adm-gold-soft:#2a2312; }
 #tab-produtos h2,#tab-produtos h3,#tab-produtos h4,#tab-produtos label,#tab-produtos .total-box span,#tab-produtos .total-box strong,#tab-produtos .adm-prod-cat-label,
 #tab-produtos .adm-prod-cat-sub,#tab-produtos .adm-product-section th,#tab-produtos .adm-product-section td,
 #tab-planilha-diaria h2,#tab-planilha-diaria h3,#tab-planilha-diaria h4,#tab-planilha-diaria label,
 #tab-planilha-diaria th,#tab-planilha-diaria td,#tab-planilha-diaria .diaria-kpi small,
 #tab-planilha-diaria .diaria-product-card small,#tab-planilha-diaria .diaria-divergence-line { color:var(--adm-gold)!important; }
 #tab-planilha-diaria .diaria-summary { grid-template-columns:repeat(5,minmax(0,1fr)); }
-#adminProductCategoryCaption { color:var(--adm-gold)!important; background:#fbf7e9!important; border:1px solid #e8d9a8; }
+#adminProductCategoryCaption { color:var(--adm-gold)!important; background:#1e1b12!important; border:1px solid #e8d9a8; }
 .adm-prod-cat-btn { color:var(--adm-gold)!important; border-color:#d9c58a!important; }
 .adm-prod-cat-btn.active { background:var(--adm-gold-soft)!important; border-color:var(--adm-gold)!important; color:#795b0e!important; }
 #tab-produtos input,#tab-produtos select,#tab-planilha-diaria input,#tab-planilha-diaria select { accent-color:#b28a20; }
-#tab-produtos input:not([type=checkbox]),#tab-produtos select,#tab-planilha-diaria input:not([type=checkbox]),#tab-planilha-diaria select { color:#5d470d; border-color:#d9c58a; }
+#tab-produtos input:not([type=checkbox]),#tab-produtos select,#tab-planilha-diaria input:not([type=checkbox]),#tab-planilha-diaria select { color:#f3f4f6; border-color:#d9c58a; }
 #tab-produtos .adm-overview-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
-#tab-produtos .adm-overview-kpi { padding:14px; border:1px solid #e5d6a6; border-radius:12px; background:#fffdf6; display:flex; flex-direction:column; gap:7px; min-width:0; }
+#tab-produtos .adm-overview-kpi { padding:14px; border:1px solid #e5d6a6; border-radius:12px; background:#181b22; display:flex; flex-direction:column; gap:7px; min-width:0; }
 #tab-produtos .adm-overview-kpi small { color:var(--adm-gold); font-weight:700; }
-#tab-produtos .adm-overview-kpi strong { color:#76580b; font-size:1.35rem; overflow-wrap:anywhere; }
+#tab-produtos .adm-overview-kpi strong { color:#f5d061; font-size:1.35rem; overflow-wrap:anywhere; }
 #tab-produtos .adm-overview-categories { margin-top:16px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 #tab-produtos .adm-overview-categories h4 { grid-column:1/-1; margin:0 0 4px; }
-#tab-produtos .adm-overview-category { display:grid; grid-template-columns:1fr auto; gap:4px 8px; padding:10px; border:1px solid #e5d6a6; border-radius:10px; background:#fffdf8; }
-#tab-produtos .adm-overview-category span,#tab-produtos .adm-overview-category strong { color:#8b6912; }
+#tab-produtos .adm-overview-category { display:grid; grid-template-columns:1fr auto; gap:4px 8px; padding:10px; border:1px solid #e5d6a6; border-radius:10px; background:#161920; }
+#tab-produtos .adm-overview-category span,#tab-produtos .adm-overview-category strong { color:#f5d061; }
 #tab-produtos .adm-overview-category small { grid-column:1/-1; color:#9a7416; }
 #tab-produtos .adm-overview-shortcuts { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
 #tab-produtos .adm-overview-shortcuts button { color:#8b6912!important; border-color:#d9c58a!important; }
 #tab-planilha-diaria .diaria-actions button { color:#8b6912!important; border-color:#d9c58a!important; }
-#tab-planilha-diaria .diaria-status-filter { min-height:42px; padding:8px 10px; border-radius:9px; background:#fffdf6; }
-#tab-planilha-diaria .diaria-kpi { border-color:#e5d6a6; background:#fffdf6; }
-#tab-planilha-diaria .diaria-kpi strong { color:#76580b; }
+#tab-planilha-diaria .diaria-status-filter { min-height:42px; padding:8px 10px; border-radius:9px; background:#181b22; }
+#tab-planilha-diaria .diaria-kpi { border-color:#e5d6a6; background:#181b22; }
+#tab-planilha-diaria .diaria-kpi strong { color:#f5d061; }
 #tab-planilha-diaria .diaria-product-card { border-color:#e5d6a6; }
 @media(max-width:640px) {
  #tab-produtos .adm-overview-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -5303,7 +5303,7 @@ function renderHistorico() {
         detailsHtml = '<div style="margin-top:12px; background:#fff; border:1px solid var(--border); border-radius:8px; padding:12px;">' +
           '<h4 style="margin:0 0 8px 0; color:var(--primary);">Relatório Completo do Dia Salvo para Conferência do ADM</h4>' +
           (dRows
-            ? '<div class="table-responsive"><table><thead><tr><th>Código</th><th>Produto</th><th>Setor</th><th>Vitrine (Ini → Fim)</th><th>Venda T1</th><th>Venda T2</th><th></th><th>Total Un</th><th>Total R$</th><th>Sobras / Faltas</th></tr></thead><tbody>' + dRows + '</tbody></table></div>'
+            ? '<div class="table-responsive"><table><thead><tr><th>Código</th><th>Produto</th><th>Setor</th><th>Vitrine (Ini → Fim)</th><th>Venda T1</th><th>Venda T2</th><th>Total Un</th><th>Total R$</th><th>Sobras / Faltas</th></tr></thead><tbody>' + dRows + '</tbody></table></div>'
             : '<p style="color:var(--muted); margin:0;">Nenhuma venda ou divergência registrada neste fechamento.</p>') +
         '</div>';
       }
@@ -5699,7 +5699,6 @@ function novoDia() {
   state.shiftsState = {
     1: { status: "open", openedAt: nowDateTimeBR(), closedAt: "" },
     2: { status: "locked", openedAt: "", closedAt: "" },
-    3: { status: "locked", openedAt: "", closedAt: "" }
   };
   state.shiftOperators.t1 = "";
   state.shiftOperators.t2 = "";
@@ -6494,7 +6493,33 @@ function validarInicialEFinalAntesFecharTurno() {
   return true;
 }
 
-// Intercepta o clique em qualquer botão de "Fechar Turno"
+// Trava de fechamento baseada em estado (funciona mesmo com filtros ou no painel do ADM)
+function validarContagensTurnoEstado(turnoNum) {
+  if (!state || !Array.isArray(state.products)) return true;
+  const inKey = "inT" + turnoNum;
+  const outKey = "outT" + turnoNum;
+  const pendentes = [];
+  state.products.forEach((p) => {
+    if (!p || p.noCount) return;
+    const faltando = [];
+    if (p[inKey] === "" || p[inKey] === null || p[inKey] === undefined) faltando.push("Cont. Inicial");
+    if (p[outKey] === "" || p[outKey] === null || p[outKey] === undefined) faltando.push("Cont. Final");
+    if (faltando.length) pendentes.push(`${p.name || "Produto"} (${faltando.join(" e ")})`);
+  });
+  if (pendentes.length > 0) {
+    const listaExibicao = pendentes.slice(0, 5).join("\n• ");
+    const maisItens = pendentes.length > 5 ? `\n...e mais ${pendentes.length - 5} produto(s).` : "";
+    alert(
+      `⚠️ PREENCHA A CONTAGEM INICIAL E FINAL DO TURNO ${turnoNum}!\n\n` +
+      `Ainda faltam ${pendentes.length} produto(s) para conferir antes de fechar o turno:\n\n• ` +
+      `${listaExibicao}${maisItens}\n\n` +
+      `(Reposição e Vendas podem ficar em branco se forem zero.)`
+    );
+    return false;
+  }
+  return true;
+}
+
 document.addEventListener("click", function (event) {
   const botao = event.target.closest("button");
   if (!botao) return;
@@ -6503,7 +6528,9 @@ document.addEventListener("click", function (event) {
   const acaoOnclick = (botao.getAttribute("onclick") || "").toLowerCase();
 
   if (textoBotao.includes("fechar turno") || acaoOnclick.includes("fecharturno") || acaoOnclick.includes("closeshift")) {
-    if (!validarInicialEFinalAntesFecharTurno()) {
+    const matchTurno = acaoOnclick.match(/fecharturno\((\d+)\)/);
+    const turnoAlvo = matchTurno ? Number(matchTurno[1]) : Number(activeShift || 1);
+    if (!validarContagensTurnoEstado(turnoAlvo)) {
       event.preventDefault();
       event.stopPropagation();
       event.stopImmediatePropagation();
@@ -6513,224 +6540,7 @@ document.addEventListener("click", function (event) {
 }, true);
  
 
-// =========================================================
-// ABA EXCLUSIVA: ORDENAR PRODUTOS (DETECÇÃO AUTOMÁTICA)
-// =========================================================
-let ordemPersonalizadaSalva = [];
-let itemArrastadoIndex = null;
 
-function carregarOrdemPersonalizada() {
-  try {
-    const raw = localStorage.getItem("posto_planalto_custom_order");
-    ordemPersonalizadaSalva = raw ? JSON.parse(raw) : [];
-  } catch (e) {
-    ordemPersonalizadaSalva = [];
-  }
-}
-
-// Localiza automaticamente a lista de produtos em qualquer estrutura do sistema
-function localizarListaProdutosNoSistema() {
-  if (typeof state !== "undefined" && state && Array.isArray(state.products)) return state.products;
-  if (typeof appState !== "undefined" && appState && Array.isArray(appState.products)) return appState.products;
-  if (typeof data !== "undefined" && data && Array.isArray(data.products)) return data.products;
-  if (typeof products !== "undefined" && Array.isArray(products)) return products;
-  if (typeof INITIAL_PRODUCTS !== "undefined" && Array.isArray(INITIAL_PRODUCTS)) return INITIAL_PRODUCTS;
-
-  // Busca na janela global qualquer array com objetos que tenham "code" e "name"
-  for (const key of Object.keys(window)) {
-    try {
-      const val = window[key];
-      if (Array.isArray(val) && val.length > 10 && val[0] && (val[0].code || val[0].codigo)) {
-        return val;
-      }
-      if (val && typeof val === "object" && Array.isArray(val.products) && val.products.length > 0) {
-        return val.products;
-      }
-    } catch (e) {}
-  }
-  return [];
-}
-
-function aplicarOrdemPersonalizadaNosProdutos() {
-  carregarOrdemPersonalizada();
-  if (!ordemPersonalizadaSalva.length) return;
-
-  const listaProdutos = localizarListaProdutosNoSistema();
-  if (!listaProdutos || !listaProdutos.length) return;
-
-  const mapaPosicao = new Map();
-  ordemPersonalizadaSalva.forEach((codigo, idx) => {
-    mapaPosicao.set(String(codigo).trim(), idx);
-  });
-
-  listaProdutos.sort((a, b) => {
-    const codA = String(a.code || a.codigo || a.id || "").trim();
-    const codB = String(b.code || b.codigo || b.id || "").trim();
-    const posA = mapaPosicao.has(codA) ? mapaPosicao.get(codA) : 999999;
-    const posB = mapaPosicao.has(codB) ? mapaPosicao.get(codB) : 999999;
-    return posA - posB;
-  });
-}
-
-function injetarAbaOrdenacao() {
-  const navTabs = document.getElementById("mainNavTabs");
-  const container = document.querySelector("#appScreen .container") || document.querySelector(".container");
-  if (!navTabs || !container) return;
-
-  if (!document.getElementById("btnTabOrdenar")) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.id = "btnTabOrdenar";
-    btn.className = "nav-tab";
-    btn.textContent = "⇅ Ordenar Produtos";
-    btn.onclick = function () {
-      document.querySelectorAll(".nav-tab").forEach((t) => t.classList.remove("active"));
-      document.querySelectorAll(".tab-content").forEach((c) => c.classList.add("hidden"));
-      btn.classList.add("active");
-      const tabDiv = document.getElementById("tab-ordenar-produtos");
-      if (tabDiv) tabDiv.classList.remove("hidden");
-      renderizarListaOrdenacao();
-    };
-    navTabs.appendChild(btn);
-  }
-
-  if (!document.getElementById("tab-ordenar-produtos")) {
-    const tabDiv = document.createElement("div");
-    tabDiv.id = "tab-ordenar-produtos";
-    tabDiv.className = "tab-content hidden";
-    tabDiv.innerHTML = `
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h3>Ordenar Exibição dos Produtos (Arraste ou use ↑ / ↓)</h3>
-            <small style="color:var(--muted);">Arraste os itens para definir a ordem da prateleira. Depois clique em Salvar Nova Ordem.</small>
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <select id="filtroAreaOrdenacao" onchange="renderizarListaOrdenacao()" style="padding:8px; border-radius:6px;">
-              <option value="ALL">Todas as Áreas / Categorias</option>
-            </select>
-            <button type="button" class="btn-primary" onclick="salvarNovaOrdemProdutos()">💾 Salvar Nova Ordem</button>
-          </div>
-        </div>
-        <div id="orderListContainer" class="order-list-container"></div>
-      </div>
-    `;
-    container.appendChild(tabDiv);
-  }
-}
-
-function renderizarListaOrdenacao() {
-  const listEl = document.getElementById("orderListContainer");
-  const selectArea = document.getElementById("filtroAreaOrdenacao");
-  if (!listEl) return;
-
-  const lista = localizarListaProdutosNoSistema();
-  if (!lista.length) {
-    listEl.innerHTML = `<p style="color:#f5d061;">Carregando produtos... Clique em qualquer aba e volte aqui se a lista não aparecer.</p>`;
-    return;
-  }
-
-  if (selectArea && selectArea.options.length <= 1) {
-    const areas = [...new Set(lista.map((p) => p.category || p.area || "Geral"))];
-    areas.forEach((area) => {
-      const opt = document.createElement("option");
-      opt.value = area;
-      opt.textContent = area;
-      selectArea.appendChild(opt);
-    });
-  }
-
-  const areaSelecionada = selectArea ? selectArea.value : "ALL";
-  let html = "";
-
-  lista.forEach((prod, indexReal) => {
-    const area = prod.category || prod.area || "Geral";
-    if (areaSelecionada !== "ALL" && area !== areaSelecionada) return;
-
-    const codigo = prod.code || prod.codigo || "";
-    const nome = prod.name || prod.nome || "Sem nome";
-
-    html += `
-      <div class="order-item-row" draggable="true" data-index="${indexReal}"
-           ondragstart="onDragStartOrdem(event, ${indexReal})"
-           ondragover="onDragOverOrdem(event)"
-           ondrop="onDropOrdem(event, ${indexReal})"
-           ondragend="onDragEndOrdem(event)">
-        <div class="order-item-left">
-          <span class="drag-handle" title="Arrastar">☰</span>
-          <span class="order-pos-badge">#${indexReal + 1}</span>
-          <div class="order-item-info">
-            <strong>${nome}</strong>
-            <small>Cód: ${codigo} • Área: ${area}</small>
-          </div>
-        </div>
-        <div class="order-item-actions">
-          <button type="button" class="btn-move-order" title="Subir" onclick="moverProdutoPosicao(${indexReal}, -1)">↑</button>
-          <button type="button" class="btn-move-order" title="Descer" onclick="moverProdutoPosicao(${indexReal}, 1)">↓</button>
-        </div>
-      </div>
-    `;
-  });
-
-  listEl.innerHTML = html;
-}
-
-function onDragStartOrdem(event, index) {
-  itemArrastadoIndex = index;
-  event.currentTarget.classList.add("dragging");
-  event.dataTransfer.effectAllowed = "move";
-}
-
-function onDragOverOrdem(event) {
-  event.preventDefault();
-  event.dataTransfer.dropEffect = "move";
-}
-
-function onDropOrdem(event, targetIndex) {
-  event.preventDefault();
-  if (itemArrastadoIndex === null || itemArrastadoIndex === targetIndex) return;
-
-  const lista = localizarListaProdutosNoSistema();
-  const [itemMovido] = lista.splice(itemArrastadoIndex, 1);
-  lista.splice(targetIndex, 0, itemMovido);
-
-  itemArrastadoIndex = null;
-  renderizarListaOrdenacao();
-}
-
-function onDragEndOrdem(event) {
-  event.currentTarget.classList.remove("dragging");
-  itemArrastadoIndex = null;
-}
-
-function moverProdutoPosicao(indexAtual, direcao) {
-  const lista = localizarListaProdutosNoSistema();
-  const novoIndex = indexAtual + direcao;
-  if (novoIndex < 0 || novoIndex >= lista.length) return;
-
-  const temp = lista[indexAtual];
-  lista[indexAtual] = lista[novoIndex];
-  lista[novoIndex] = temp;
-
-  renderizarListaOrdenacao();
-}
-
-function salvarNovaOrdemProdutos() {
-  const lista = localizarListaProdutosNoSistema();
-  const codigosOrdenados = lista.map((p) => String(p.code || p.codigo || p.id || "").trim());
-
-  localStorage.setItem("posto_planalto_custom_order", JSON.stringify(codigosOrdenados));
-
-  if (typeof manualSave === "function") manualSave();
-  if (typeof renderAll === "function") renderAll();
-  if (typeof renderCaixaTurno === "function") renderCaixaTurno();
-
-  alert("✅ Ordem dos produtos salva e aplicada em todas as telas!");
-}
-
-window.addEventListener("DOMContentLoaded", () => {
-  aplicarOrdemSalvaNoCatalogo();
-});
 
 </script>
 </body>
