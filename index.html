@@ -698,8 +698,6 @@ label {
     #adminProductCategoryCaption { align-items:flex-start; flex-direction:column; }
   }
 
-.adm-bulk-tools button { min-height:40px; }
-@media(max-width:600px){ .adm-bulk-tools > div:nth-child(2){display:grid!important;grid-template-columns:1fr 1fr;} .adm-bulk-tools button{width:100%;font-size:.88rem;} }
 </style>
 
 <style id="diaria-organizada-style">
@@ -1391,21 +1389,6 @@ label {
             <button type="button" class="btn-outline" onclick="setAllBlockInCategory(true)">Bloquear Filtrados</button>
             <button type="button" class="btn-outline" onclick="setAllBlockInCategory(false)">Liberar Filtrados</button>
             <button type="button" class="btn-primary" onclick="abrirScanner('adminSearch')">Ler Código na Câmera</button>
-          </div>
-          <div class="adm-bulk-tools" style="margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--card);">
-            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
-              <strong>Gerenciar produtos selecionados</strong>
-              <span id="adminSelectedCount" style="color:var(--muted);font-size:.9rem;">0 selecionado(s)</span>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
-              <button type="button" class="btn-outline" onclick="selectFilteredAdminProducts(true)">Selecionar filtrados</button>
-              <button type="button" class="btn-outline" onclick="selectFilteredAdminProducts(false)">Limpar seleção</button>
-              <button type="button" class="btn-outline" onclick="bulkSetBlocked(true)">Bloquear</button>
-              <button type="button" class="btn-outline" onclick="bulkSetBlocked(false)">Liberar</button>
-              <button type="button" class="btn-outline" onclick="bulkZeroStock()">Zerar depósito e vitrine</button>
-              <button type="button" class="btn-danger" onclick="bulkDeleteProducts()">Excluir selecionados</button>
-            </div>
-            <small style="display:block;margin-top:8px;color:var(--muted);">As ações são aplicadas somente aos produtos marcados. Zerar quantidades não registra venda. Bloquear é reversível.</small>
           </div>
         </div>
       </div>
@@ -4387,95 +4370,6 @@ function updateTurnField(id, field, val) {
   });
 }
 
-var adminSelectedProductIds = [];
-
-function adminGetFilteredProductIds() {
-  var searchEl = document.getElementById("adminSearchInput");
-  var query = searchEl ? String(searchEl.value || "").trim().toLowerCase() : "";
-  var onlyBlockedEl = document.getElementById("adminOnlyBlocked");
-  var onlyBlocked = onlyBlockedEl ? onlyBlockedEl.checked : false;
-  return (state.products || []).filter(function(p) {
-    if (onlyBlocked && !p.noCount) return false;
-    if (query) {
-      var name = String(p.name || "").toLowerCase();
-      var code = String(p.barcode || "").toLowerCase();
-      if (name.indexOf(query) === -1 && code.indexOf(query) === -1) return false;
-    }
-    return true;
-  }).map(function(p) { return String(p.id); });
-}
-
-function updateAdminSelectedCount() {
-  var el = document.getElementById("adminSelectedCount");
-  if (el) el.textContent = adminSelectedProductIds.length + " selecionado(s)";
-}
-
-function toggleAdminProductSelection(id, checked) {
-  var key = String(id);
-  if (checked && adminSelectedProductIds.indexOf(key) === -1) adminSelectedProductIds.push(key);
-  if (!checked) adminSelectedProductIds = adminSelectedProductIds.filter(function(x) { return x !== key; });
-  updateAdminSelectedCount();
-}
-
-function selectFilteredAdminProducts(selectAll) {
-  if (selectAll) {
-    var ids = adminGetFilteredProductIds();
-    ids.forEach(function(id) {
-      if (adminSelectedProductIds.indexOf(id) === -1) adminSelectedProductIds.push(id);
-    });
-  } else {
-    adminSelectedProductIds = [];
-  }
-  renderAdminSections();
-  updateAdminSelectedCount();
-}
-
-function getSelectedAdminProducts() {
-  var ids = adminSelectedProductIds.slice();
-  return (state.products || []).filter(function(p) { return ids.indexOf(String(p.id)) !== -1; });
-}
-
-function bulkSetBlocked(blockVal) {
-  var selected = getSelectedAdminProducts();
-  if (!selected.length) { alert("Selecione pelo menos um produto."); return; }
-  var action = blockVal ? "bloquear" : "liberar";
-  if (!confirm("Deseja " + action + " " + selected.length + " produto(s) selecionado(s)?")) return;
-  selected.forEach(function(p) { p.noCount = !!blockVal; });
-  manualSave();
-  renderAll();
-}
-
-function bulkZeroStock() {
-  var selected = getSelectedAdminProducts();
-  if (!selected.length) { alert("Selecione pelo menos um produto."); return; }
-  if (!confirm("ATENÇÃO: deseja zerar o Depósito e a Vitrine de " + selected.length + " produto(s)?\n\nIsso não será registrado como venda. Os lançamentos históricos de turnos serão preservados, mas o saldo-base será ajustado para zero.")) return;
-  selected.forEach(function(p) {
-    var rep = (Number(p.repT1) || 0) + (Number(p.repT2) || 0);
-    var sell = (Number(p.sellT1) || 0) + (Number(p.sellT2) || 0);
-    var adj = (Number(p.adjT1) || 0) + (Number(p.adjT2) || 0);
-    p._baseEntrada = rep;
-    p._baseVitrine = sell + adj - rep;
-    if (p._baseVitrine < 0) p._baseVitrine = 0;
-  });
-  recalculateStocksFromDay();
-  manualSave();
-  renderAll();
-  alert("Saldos ajustados para zero nos produtos selecionados.");
-}
-
-function bulkDeleteProducts() {
-  var selected = getSelectedAdminProducts();
-  if (!selected.length) { alert("Selecione pelo menos um produto."); return; }
-  var names = selected.slice(0, 8).map(function(p) { return "• " + String(p.name || "Sem nome"); }).join("\n");
-  if (!confirm("EXCLUSÃO DEFINITIVA\n\nSerão excluídos " + selected.length + " produto(s):\n" + names + (selected.length > 8 ? "\n... e mais " + (selected.length - 8) : "") + "\n\nEssa ação não pode ser desfeita. Deseja continuar?")) return;
-  var ids = selected.map(function(p) { return String(p.id); });
-  state.products = state.products.filter(function(p) { return ids.indexOf(String(p.id)) === -1; });
-  adminSelectedProductIds = [];
-  manualSave();
-  renderAll();
-  alert(selected.length + " produto(s) excluído(s).");
-}
-
 function toggleNoCount(id, checked) {
   for (var i = 0; i < state.products.length; i++) {
     if (state.products[i].id === id) {
@@ -5372,7 +5266,6 @@ function renderAdminSections() {
       var perCatSelect = catOptionsHtml.replace('value="' + p.category + '"', 'value="' + p.category + '" selected');
 
       rows += '<tr class="' + (p.noCount ? 'row-blocked' : '') + '">' +
-        '<td data-label="Selecionar"><input type="checkbox" class="admin-prod-select" value="' + p.id + '" ' + (adminSelectedProductIds.indexOf(String(p.id)) !== -1 ? 'checked' : '') + ' onchange="toggleAdminProductSelection(' + p.id + ', this.checked)" aria-label="Selecionar ' + escapeHistoricoText(String(p.name || "produto")) + '"></td>' +
         '<td data-label="Produto"><input type="text" class="wide" value="' + p.name + '" onchange="editProd(' + p.id + ', \'name\', this.value)"></td>' +
         '<td data-label="Código"><input type="text" class="code-inp" value="' + (p.barcode || "") + '" placeholder="Código" onchange="editProd(' + p.id + ', \'barcode\', this.value)"></td>' +
         '<td data-label="Categoria"><select class="row-sel" onchange="editProd(' + p.id + ', \'category\', this.value)">' + perCatSelect + '</select></td>' +
@@ -5392,15 +5285,11 @@ function renderAdminSections() {
       '</div>' +
       (catProds.length === 0
         ? '<p style="color:var(--muted); font-size:0.88rem; margin:0;">Nenhum produto encontrado nesta área com o filtro atual.</p>'
-        : '<div class="table-responsive"><table><thead><tr><th>Sel.</th><th>Produto</th><th>Código</th><th>Área</th><th>Entrada</th><th>Vitrine</th><th>Preço (R$)</th><th>Contagem</th><th>Ações</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+        : '<div class="table-responsive"><table><thead><tr><th>Produto</th><th>Código</th><th>Área</th><th>Entrada</th><th>Vitrine</th><th>Preço (R$)</th><th>Contagem</th><th>Ações</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
       ) +
     '</div>';
   }
   catContainer.innerHTML = blocksHtml || '<div class="card"><p style="margin:0;color:var(--muted);">Nenhum produto cadastrado no catálogo ainda. Use a categoria Cadastro para adicionar o primeiro produto ou Planilhas para importar uma lista.</p></div>';
-  adminSelectedProductIds = adminSelectedProductIds.filter(function(id) {
-    return (state.products || []).some(function(prod) { return String(prod.id) === id; });
-  });
-  updateAdminSelectedCount();
 
   var userHtml = "";
   for (var k = 0; k < state.users.length; k++) {
