@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Controle de Estoque - Posto Planalto (v17.2 Diagnóstico e Proteção de Dados)</title>
+<title>Controle de Estoque - Posto Planalto (v17.1 Proteção de Dados)</title>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -895,16 +895,16 @@ label {
     <label for="loginUserSelect">Selecione o Acesso</label>
     <select id="loginUserSelect" onchange="toggleShiftField()">
       <option value="1" data-role="admin">ADM</option>
-      <option value="2" data-role="caixa">Diurno (Turno 1)</option>
-      <option value="3" data-role="caixa">Noturno (Turno 2)</option>
+      <option value="2" data-role="caixa">Turno 1</option>
+      <option value="3" data-role="caixa">Turno 2</option>
     </select>
   </div>
 
   <div class="form-group hidden" id="shiftSelectGroup">
-    <label for="loginShiftSelect">Período de Trabalho</label>
-    <select id="loginShiftSelect" disabled>
-      <option value="1">Diurno</option>
-      <option value="2">Noturno</option>
+    <label for="loginShiftSelect">Turno de Trabalho</label>
+    <select id="loginShiftSelect">
+      <option value="1">Turno 1</option>
+      <option value="2">Turno 2</option>
     </select>
   </div>
 
@@ -1014,8 +1014,8 @@ label {
       <div class="card">
         <div class="card-header">
           <div>
-            <h3>Planilha Diária — Controle diário — Diurno e Noturno</h3>
-            <small style="color:var(--muted);" id="planilhaDiariaSub">Área exclusiva do ADM. Consulte os saldos, conferências, reposições e vendas dos períodos Diurno e Noturno. Esta tela é de consulta e não altera os lançamentos.</small>
+            <h3>Planilha Diária — Controle dos dois turnos</h3>
+            <small style="color:var(--muted);" id="planilhaDiariaSub">Área exclusiva do ADM. Consulte os saldos, conferências, reposições e vendas dos Turnos 1 e 2. Esta tela é de consulta e não altera os lançamentos.</small>
           </div>
           <div class="diaria-actions" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             <button type="button" class="btn-outline" onclick="renderPlanilhaDiaria()">↻ Atualizar</button>
@@ -1093,8 +1093,8 @@ label {
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             <select id="divTurnoFilter" onchange="renderDivergencias()" style="padding:8px; border-radius:6px; border:1px solid var(--border);">
               <option value="all">Todos os Turnos (T1 e T2)</option>
-              <option value="1">Apenas Diurno (Turno 1)</option>
-              <option value="2">Apenas Noturno (Turno 2)</option>
+              <option value="1">Apenas Turno 1</option>
+              <option value="2">Apenas Turno 2</option>
             </select>
             <button type="button" class="btn-primary" onclick="copiarResumoWhatsApp()">Copiar Resumo p/ WhatsApp</button>
           </div>
@@ -1124,19 +1124,6 @@ label {
         <div class="card-header"><h3>Ajustar qualquer caixa fechado</h3></div>
         <p style="color:var(--muted);margin:0 0 12px;">Área exclusiva do ADM. Selecione um fechamento arquivado e corrija contagem inicial, reposição, vendas, ajuste de vitrine ou contagem final. Toda correção fica registrada na auditoria.</p>
         <div id="closedShiftEditor"></div>
-      </div>
-    </div>
-
-    <div id="tab-diagnostico" class="tab-content hidden">
-      <div class="card">
-        <div class="card-header"><h3>Diagnóstico e Segurança dos Dados</h3><button type="button" class="btn-primary" onclick="executarDiagnosticoSistema()">↻ Conferir agora</button></div>
-        <p style="color:var(--muted);margin:0 0 12px;">Consulta somente leitura. Esta tela não altera estoque, turnos ou fechamentos.</p>
-        <div id="diagnosticoResumo" class="summary-totals"><div class="total-box"><span>Status</span><strong>Aguardando verificação</strong></div></div>
-        <div id="diagnosticoDetalhes"></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
-          <button type="button" class="btn-outline" onclick="exportarRelatorioDiagnostico()">Baixar relatório (.json)</button>
-          <button type="button" class="btn-outline" onclick="manualSave()">Salvar dados atuais</button>
-        </div>
       </div>
     </div>
 
@@ -1273,7 +1260,7 @@ label {
           <div class="form-group" style="min-width:130px;">
             <label>Turno</label>
             <select id="filtroAjusteVitrineTurno" onchange="renderHistoricoAjustesVitrine()">
-              <option value="">Todos</option><option value="1">Diurno (Turno 1)</option><option value="2">Noturno (Turno 2)</option>
+              <option value="">Todos</option><option value="1">Turno 1</option><option value="2">Turno 2</option>
             </select>
           </div>
           <button type="button" class="btn-outline" onclick="limparFiltrosAjusteVitrine()">Limpar filtros</button>
@@ -1390,6 +1377,16 @@ label {
             <button type="button" class="btn-outline" onclick="setAllBlockInCategory(false)">Liberar Filtrados</button>
             <button type="button" class="btn-primary" onclick="abrirScanner('adminSearch')">Ler Código na Câmera</button>
           </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+            <strong id="adminSelectedCount">0 selecionados</strong>
+            <button type="button" class="btn-outline" onclick="selectFilteredAdminProducts(true)">Selecionar filtrados</button>
+            <button type="button" class="btn-outline" onclick="selectFilteredAdminProducts(false)">Limpar seleção</button>
+            <button type="button" class="btn-danger" onclick="bulkDeleteProducts()">Excluir selecionados</button>
+            <button type="button" class="btn-warning" onclick="bulkZeroStock('stockEntrada')">Zerar depósito</button>
+            <button type="button" class="btn-warning" onclick="bulkZeroStock('stockVitrine')">Zerar vitrine</button>
+            <button type="button" class="btn-warning" onclick="bulkZeroStock('both')">Zerar depósito + vitrine</button>
+          </div>
+          <small style="display:block;color:var(--muted);margin-top:6px;">As ações de zerar mantêm o produto cadastrado. A exclusão remove os produtos selecionados do catálogo.</small>
         </div>
       </div>
 
@@ -1397,46 +1394,40 @@ label {
     </div>
 
     <div id="tab-usuarios" class="tab-content hidden">
-      <div class="card"><h3>Organização 24 horas</h3><p style="margin:0;color:var(--muted);">São dois fechamentos por dia: <strong>Diurno</strong> (Turno 1) e <strong>Noturno</strong> (Turno 2). Cadastre os quatro funcionários com acesso individual e vincule cada um ao período em que trabalha. O noturno recebe o previsto deixado pelo diurno; ao concluir os dois, o sistema fecha o ciclo diário.</p></div>
       <div class="card">
         <div class="card-header">
           <h3>Cadastrar / Editar Acesso</h3>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Nome do Funcionário</label>
-            <input type="text" id="newUserName" placeholder="Nome do funcionário">
+            <label>Nome do Acesso</label>
+            <input type="text" id="newUserName" placeholder="Ex: Turno 1">
           </div>
           <div class="form-group">
             <label>Perfil</label>
-            <select id="newUserRole" onchange="toggleNewUserPeriod()">
-              <option value="caixa">Funcionário</option>
+            <select id="newUserRole">
+              <option value="caixa">Turno</option>
               <option value="admin">Administrador (ADM)</option>
             </select>
           </div>
-          <div class="form-group" id="newUserPeriodGroup">
-            <label>Período fixo</label>
-            <select id="newUserShift"><option value="1">Diurno</option><option value="2">Noturno</option></select>
-          </div>
           <div class="form-group">
-            <label>Senha individual</label>
-            <input type="text" id="newUserPin" placeholder="Crie uma senha">
+            <label>Senha de Acesso</label>
+            <input type="text" id="newUserPin" placeholder="Ex: 2222">
           </div>
-          <button type="button" class="btn-primary" onclick="addUser()">Salvar Funcionário</button>
+          <button type="button" class="btn-primary" onclick="addUser()">Salvar Acesso</button>
         </div>
       </div>
 
       <div class="card">
         <div class="card-header">
-          <h3>Equipe cadastrada — 4 funcionários, 2 períodos</h3>
-          <small style="color:var(--muted);">Cadastre os quatro funcionários com senhas individuais. Cada pessoa fica vinculada ao período diurno ou noturno; a escala pode ter mais de um funcionário em cada período.</small>
+          <h3>Acessos Cadastrados (ADM, Turno 1 e Turno 2)</h3>
         </div>
         <div class="table-responsive">
           <table>
             <thead>
               <tr>
                 <th>Nome</th>
-                <th>Período / Perfil</th>
+                <th>Perfil</th>
                 <th>Senha</th>
                 <th>Ações</th>
               </tr>
@@ -2913,8 +2904,8 @@ var defaultState = {
   ],
   users: [
     { id: 1, name: "ADM", role: "admin", pin: "1234", shift: null },
-    { id: 2, name: "Diurno (Turno 1)", role: "caixa", pin: "2222", shift: 1 },
-    { id: 3, name: "Noturno (Turno 2)", role: "caixa", pin: "3333", shift: 2 },
+    { id: 2, name: "Turno 1", role: "caixa", pin: "2222", shift: 1 },
+    { id: 3, name: "Turno 2", role: "caixa", pin: "3333", shift: 2 },
   ],
   shiftsState: {
     1: { status: "open", openedAt: "", closedAt: "" },
@@ -2960,6 +2951,7 @@ var selectedCat = "Todos";
 var caixaSearch = "";
 var hideBlockedInShift = true;
 var highlightedProdId = null;
+var adminSelectedProductIds = [];
 
 var html5QrCode = null;
 var scannerMode = "shift";
@@ -3179,8 +3171,21 @@ function iniciarSincroniaTempoReal() {
         ? Number(remoteNormalized._syncMeta.revision) || 0
         : 0;
 
-      if (cloudWritePayloads.indexOf(remoteJson) !== -1 || remoteJson === lastRemoteStateJson) {
+      // Reconhece o eco de uma gravação deste mesmo usuário pela revisão e
+      // pelo identificador do gravador. Comparar JSON completo falha porque
+      // o Firebase pode devolver propriedades em outra ordem ou normalizadas.
+      var remoteWriter = remoteNormalized._syncMeta
+        ? String(remoteNormalized._syncMeta.writer || "")
+        : "";
+      var currentWriter = fbAuth.currentUser ? String(fbAuth.currentUser.uid || "") : "";
+      var isOwnWriteEcho = !!currentWriter && remoteWriter === currentWriter && (
+        (cloudWriteInFlight && incomingRevision === cloudRevision + 1) ||
+        (incomingRevision <= cloudRevision && incomingRevision > 0)
+      );
+
+      if (isOwnWriteEcho || cloudWritePayloads.indexOf(remoteJson) !== -1 || remoteJson === lastRemoteStateJson) {
         cloudRevision = Math.max(cloudRevision, incomingRevision);
+        lastRemoteStateJson = JSON.stringify(remoteData);
         syncReady = true;
         atualizarStatusConexaoNuvem(cloudConnected);
         return;
@@ -3222,7 +3227,13 @@ function iniciarSincroniaTempoReal() {
         isRemoteUpdate = false;
       }
     } else if (remoteData === null) {
-      // Só cria os dados na nuvem quando o nó principal realmente está vazio.
+      // O nó vazio pode ser uma primeira instalação ou uma exclusão acidental.
+      // Faz uma cópia local antes de inicializar a nuvem com o estado deste aparelho.
+      try {
+        localStorage.setItem(STORAGE_KEY + "_backup_antes_primeira_sync_" + Date.now(), JSON.stringify(state));
+      } catch (backupError) {
+        console.warn("Não foi possível criar backup local antes da primeira sincronização:", backupError);
+      }
       syncReady = true;
       cloudRevision = 0;
       syncPending = true;
@@ -3494,12 +3505,12 @@ function canOpenShift(t) {
   if (t !== 1 && t !== 2) return false;
   var s1 = state.shiftsState[1] || {};
   var s2 = state.shiftsState[2] || {};
-  // Um novo ciclo só pode começar pelo Diurno (Turno 1) depois que ambos foram fechados.
+  // Um novo ciclo só pode começar pelo Turno 1 depois que ambos foram fechados.
   if (t === 1) {
     return (s1.status === "locked" && s2.status === "locked") ||
       (s1.status === "closed" && s2.status === "closed");
   }
-  // O Noturno (Turno 2) só abre quando estiver bloqueado aguardando o fechamento do Diurno (Turno 1).
+  // O Turno 2 só abre quando estiver bloqueado aguardando o fechamento do Turno 1.
   return s1.status === "closed" && s2.status === "locked";
 }
 
@@ -3519,7 +3530,7 @@ function abrirTurno(t) {
   if (!canOpenShift(t)) {
     var msg = t === 1
       ? "Para iniciar um novo ciclo, os dois turnos precisam estar fechados."
-      : "Feche o Diurno (Turno 1) antes de abrir o Noturno (Turno 2).";
+      : "Feche o Turno 1 antes de abrir o Turno 2.";
     alert(msg);
     return;
   }
@@ -3558,7 +3569,7 @@ function confirmarAbrirTurnoComSenha() {
   if (!canOpenShift(t)) {
     if (errEl) errEl.textContent = t === 1
       ? "Para iniciar um novo ciclo, os dois turnos precisam estar fechados."
-      : "Feche o Diurno (Turno 1) antes de abrir o Noturno (Turno 2).";
+      : "Feche o Turno 1 antes de abrir o Turno 2.";
     return;
   }
 
@@ -3574,7 +3585,7 @@ function confirmarAbrirTurnoComSenha() {
   // Remove apenas a marca de fechamento do turno que está sendo reaberto;
   // o registro histórico do fechamento anterior permanece intacto.
   state.shiftsState[t].closedAt = "";
-  // Ao iniciar um novo ciclo pelo Diurno (Turno 1), prepara o Noturno (Turno 2) como bloqueado,
+  // Ao iniciar um novo ciclo pelo Turno 1, prepara o Turno 2 como bloqueado,
   // sem tocar no histórico dos fechamentos anteriores.
   if (t === 1 && state.shiftsState[2] && state.shiftsState[2].status === "closed") {
     state.shiftsState[2].status = "locked";
@@ -3648,7 +3659,7 @@ function finalizarCicloTurnosSeConcluido(closedAt) {
   state.history.unshift({
     type: "dia",
     date: closedAt,
-    shift: "Fechamento do Ciclo (Diurno (Turno 1) / Noturno (Turno 2))",
+    shift: "Fechamento do Ciclo (Turno 1 / Turno 2)",
     opT1: state.shiftOperators.t1 || "",
     opT2: state.shiftOperators.t2 || "",
     shiftsInfo: JSON.parse(JSON.stringify(state.shiftsState)),
@@ -3993,16 +4004,6 @@ function saveClosedShiftEdits(historyIndex) {
   alert("Correções salvas no histórico do caixa. O estoque atual foi preservado.");
 }
 
-function nomePeriodoTurno(t) {
-  return Number(t) === 1 ? "Diurno" : (Number(t) === 2 ? "Noturno" : "Não definido");
-}
-
-function toggleNewUserPeriod() {
-  var roleEl = document.getElementById("newUserRole");
-  var group = document.getElementById("newUserPeriodGroup");
-  if (group && roleEl) group.classList.toggle("hidden", roleEl.value === "admin");
-}
-
 function populateLoginUsers() {
   var sel = document.getElementById("loginUserSelect");
   if (!sel) return;
@@ -4036,12 +4037,8 @@ function toggleShiftField() {
   if (user && user.role === "caixa") {
     shiftGroup.classList.remove("hidden");
     if (user.shift) shiftSelect.value = String(user.shift);
-    shiftSelect.disabled = true;
-    var periodLabel = shiftGroup.querySelector("label");
-    if (periodLabel) periodLabel.textContent = "Período fixo: " + nomePeriodoTurno(user.shift);
   } else {
     shiftGroup.classList.add("hidden");
-    shiftSelect.disabled = true;
   }
 }
 
@@ -4074,11 +4071,11 @@ function fazerLogin() {
   if (user.role === "caixa") {
     var prevClosed = chosenShift === 1 || (state.shiftsState[chosenShift - 1] && state.shiftsState[chosenShift - 1].status === "closed");
     if (!prevClosed) {
-      errEl.textContent = nomePeriodoTurno(chosenShift) + " só pode iniciar após o fechamento do período anterior.";
+      errEl.textContent = "O Turno " + chosenShift + " só pode ser aberto após o fechamento do Turno " + (chosenShift - 1) + ".";
       return;
     }
     if (state.shiftsState[chosenShift].status === "locked") {
-      errEl.textContent = nomePeriodoTurno(chosenShift) + " aguardando abertura mediante senha.";
+      errEl.textContent = "O Turno " + chosenShift + " está aguardando abertura mediante senha. Entre e clique em 'Abrir Turno " + chosenShift + "'.";
     }
   }
 
@@ -4102,7 +4099,7 @@ function fazerLogin() {
     badge.textContent = "ADM • Acesso Geral";
     badge.className = "badge badge-admin";
   } else {
-    badge.textContent = nomePeriodoTurno(activeShift) + " • Turno " + activeShift;
+    badge.textContent = "Turno " + activeShift;
     badge.className = "badge badge-caixa";
   }
 
@@ -4115,76 +4112,6 @@ function fazerLogout() {
   document.getElementById("appScreen").classList.add("hidden");
   document.getElementById("loginScreen").classList.remove("hidden");
   populateLoginUsers();
-}
-
-var ultimoRelatorioDiagnostico = null;
-function executarDiagnosticoSistema() {
-  var resumo = document.getElementById("diagnosticoResumo");
-  var detalhes = document.getElementById("diagnosticoDetalhes");
-  if (!resumo || !detalhes) return;
-  resumo.innerHTML = '<div class="total-box"><span>Status</span><strong>Consultando nuvem...</strong></div>';
-  detalhes.innerHTML = '<p>Verificando conexão e registros. Aguarde...</p>';
-  var local = JSON.parse(JSON.stringify(state || {}));
-  var localProducts = Array.isArray(local.products) ? local.products.length : 0;
-  var localHistory = Array.isArray(local.history) ? local.history.length : 0;
-  var localRevision = local._syncMeta ? Number(local._syncMeta.revision) || 0 : 0;
-  var shifts = local.shiftsState || {};
-  var report = {
-    checkedAt: new Date().toISOString(),
-    user: currentUser ? { name: currentUser.name || "", role: currentUser.role || "" } : null,
-    local: { productCount: localProducts, historyCount: localHistory, revision: localRevision, stateVersion: localStateVersion, syncPending: syncPending, cloudConflict: cloudConflict },
-    shifts: { turn1: shifts[1] || null, turn2: shifts[2] || null },
-    cloud: { connected: cloudConnected, ready: syncReady, pending: syncPending, writeInFlight: cloudWriteInFlight, revisionKnown: cloudRevision }
-  };
-  function render(remote) {
-    if (remote) {
-      var remoteState = remote;
-      report.cloud.exists = !!remoteState;
-      report.cloud.productCount = remoteState && Array.isArray(remoteState.products) ? remoteState.products.length : 0;
-      report.cloud.historyCount = remoteState && Array.isArray(remoteState.history) ? remoteState.history.length : 0;
-      report.cloud.revision = remoteState && remoteState._syncMeta ? Number(remoteState._syncMeta.revision) || 0 : 0;
-      report.cloud.updatedAt = remoteState && remoteState._syncMeta ? remoteState._syncMeta.updatedAt || 0 : 0;
-      report.cloud.matchesLocalCounts = report.cloud.productCount === localProducts && report.cloud.historyCount === localHistory;
-    }
-    ultimoRelatorioDiagnostico = report;
-    var cloudText = !cloudConnected ? "Offline / sem conexão" : (report.cloud.exists === false ? "Registro não encontrado" : "Consulta concluída");
-    var statusText = cloudConflict ? "Conflito detectado" : (!cloudConnected ? "Sem conexão" : (syncPending || cloudWriteInFlight ? "Salvamento pendente" : "Conectado"));
-    resumo.innerHTML = '<div class="total-box"><span>Status geral</span><strong>' + statusText + '</strong></div>' +
-      '<div class="total-box"><span>Produtos locais</span><strong>' + localProducts + '</strong></div>' +
-      '<div class="total-box"><span>Históricos locais</span><strong>' + localHistory + '</strong></div>' +
-      '<div class="total-box"><span>Versão nuvem</span><strong>' + (report.cloud.revision === undefined ? "Não consultada" : report.cloud.revision) + '</strong></div>';
-    function shiftLabel(v) { if (!v) return "Sem registro"; if (typeof v === "string") return v; return v.status || v.state || (v.closed ? "Fechado" : "Registro existente"); }
-    var rows = [
-      ["Conexão Firebase", cloudConnected ? "Conectado" : "Desconectado"],
-      ["Sincronização pronta", syncReady ? "Sim" : "Não"],
-      ["Gravação pendente", syncPending ? "Sim" : "Não"],
-      ["Gravação em andamento", cloudWriteInFlight ? "Sim" : "Não"],
-      ["Conflito bloqueando gravação", cloudConflict ? "Sim" : "Não"],
-      ["Diurno (Turno 1)", shiftLabel(shifts[1])],
-      ["Noturno (Turno 2)", shiftLabel(shifts[2])],
-      ["Nuvem", cloudText],
-      ["Produtos na nuvem", report.cloud.productCount === undefined ? "Não consultado" : report.cloud.productCount],
-      ["Históricos na nuvem", report.cloud.historyCount === undefined ? "Não consultado" : report.cloud.historyCount],
-      ["Contagens local/nuvem", report.cloud.matchesLocalCounts === undefined ? "Não comparado" : (report.cloud.matchesLocalCounts ? "Iguais" : "Diferentes")],
-      ["Última atualização remota", report.cloud.updatedAt ? new Date(report.cloud.updatedAt).toLocaleString("pt-BR") : "Não informada"]
-    ];
-    detalhes.innerHTML = '<div class="table-responsive"><table><thead><tr><th>Verificação</th><th>Resultado</th></tr></thead><tbody>' + rows.map(function(r){return '<tr><td>' + r[0] + '</td><td><strong>' + String(r[1]) + '</strong></td></tr>';}).join("") + '</tbody></table></div><p style="font-size:12px;color:var(--muted);">A comparação de quantidades é um indicador inicial; para comprovar igualdade integral dos dados, é necessária comparação de conteúdo completo. Horário da consulta: ' + new Date(report.checkedAt).toLocaleString("pt-BR") + '.</p>';
-  }
-  if (!fbAuth.currentUser || !cloudConnected) { render(null); return; }
-  cloudStateRef.once("value").then(function(snapshot) { render(snapshot.val()); }).catch(function(err) {
-    report.cloud.readError = err && err.message ? err.message : String(err);
-    ultimoRelatorioDiagnostico = report;
-    render(null);
-    detalhes.innerHTML += '<p style="color:#dc2626;">Falha ao consultar a nuvem: ' + report.cloud.readError + '</p>';
-  });
-}
-function exportarRelatorioDiagnostico() {
-  if (!ultimoRelatorioDiagnostico) executarDiagnosticoSistema();
-  var data = JSON.stringify(ultimoRelatorioDiagnostico || { message: "Execute o diagnóstico novamente." }, null, 2);
-  var blob = new Blob([data], { type: "application/json;charset=utf-8" });
-  var url = URL.createObjectURL(blob);
-  var a = document.createElement("a"); a.href = url; a.download = "diagnostico-posto-planalto-" + new Date().toISOString().slice(0,10) + ".json";
-  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
 }
 
 function buildNavigation() {
@@ -4202,7 +4129,6 @@ function buildNavigation() {
           '<button type="button" class="adm-menu-card" onclick="openTab(\'historico\', this)"><span class="adm-menu-icon">🕘</span><span class="adm-menu-title">Histórico</span><span class="adm-menu-desc">Consultas por data e turno</span></button>' +
           '<button type="button" class="adm-menu-card" onclick="openTab(\'ajustar-caixas\', this)"><span class="adm-menu-icon">🛠️</span><span class="adm-menu-title">Ajustar Caixas Fechados</span><span class="adm-menu-desc">Corrigir qualquer fechamento já arquivado</span></button>' +
           '<button type="button" class="adm-menu-card" onclick="openTab(\'usuarios\', this)"><span class="adm-menu-icon">🔐</span><span class="adm-menu-title">Acessos e Senhas</span><span class="adm-menu-desc">Gerenciamento dos usuários</span></button>' +
-          '<button type="button" class="adm-menu-card" onclick="openTab(\'diagnostico\', this); executarDiagnosticoSistema();"><span class="adm-menu-icon">🛡️</span><span class="adm-menu-title">Diagnóstico e Segurança</span><span class="adm-menu-desc">Conferir salvamento, nuvem e turnos</span></button>' +
         '</div>' +
       '</div>' +
       '<div class="adm-back-row hidden" id="admBackRow"><button type="button" class="adm-back-button" onclick="showAdminDashboard()">← Menu do ADM</button><span class="adm-current-section" id="admCurrentSection"></span></div>';
@@ -4217,7 +4143,7 @@ function buildNavigation() {
 }
 
 function openTab(tabId, btnEl) {
-  if ((tabId === "planilha-diaria" || tabId === "ajustar-caixas" || tabId === "historico" || tabId === "produtos" || tabId === "usuarios" || tabId === "diagnostico") && (!currentUser || currentUser.role !== "admin")) return;
+  if ((tabId === "planilha-diaria" || tabId === "ajustar-caixas" || tabId === "historico" || tabId === "produtos" || tabId === "usuarios") && (!currentUser || currentUser.role !== "admin")) return;
   var tabs = document.querySelectorAll(".tab-content");
   for (var i = 0; i < tabs.length; i++) tabs[i].classList.add("hidden");
   var targetTab = document.getElementById("tab-" + tabId);
@@ -5028,8 +4954,8 @@ function copiarVendasWhatsApp() {
 }
 
 function getOperatorByShift(t) {
-  if (t === 1) return state.shiftOperators.t1 || "Diurno (Turno 1)";
-  if (t === 2) return state.shiftOperators.t2 || "Noturno (Turno 2)";
+  if (t === 1) return state.shiftOperators.t1 || "Turno 1";
+  if (t === 2) return state.shiftOperators.t2 || "Turno 2";
   return "Turno não identificado";
 }
 
@@ -5266,7 +5192,7 @@ function renderAdminSections() {
       var perCatSelect = catOptionsHtml.replace('value="' + p.category + '"', 'value="' + p.category + '" selected');
 
       rows += '<tr class="' + (p.noCount ? 'row-blocked' : '') + '">' +
-        '<td data-label="Produto"><input type="text" class="wide" value="' + p.name + '" onchange="editProd(' + p.id + ', \'name\', this.value)"></td>' +
+        '<td data-label="Produto"><label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" ' + (adminSelectedProductIds.indexOf(String(p.id)) !== -1 ? 'checked' : '') + ' onchange="toggleAdminProductSelection(' + p.id + ', this.checked)" aria-label="Selecionar produto"><input type="text" class="wide" value="' + p.name + '" onchange="editProd(' + p.id + ', \'name\', this.value)"></label></td>' +
         '<td data-label="Código"><input type="text" class="code-inp" value="' + (p.barcode || "") + '" placeholder="Código" onchange="editProd(' + p.id + ', \'barcode\', this.value)"></td>' +
         '<td data-label="Categoria"><select class="row-sel" onchange="editProd(' + p.id + ', \'category\', this.value)">' + perCatSelect + '</select></td>' +
         '<td data-label="Depósito"><input type="number" min="0" value="' + ent + '" onchange="editStockDirect(' + p.id + ', \'stockEntrada\', Number(this.value))"></td>' +
@@ -5290,14 +5216,19 @@ function renderAdminSections() {
     '</div>';
   }
   catContainer.innerHTML = blocksHtml || '<div class="card"><p style="margin:0;color:var(--muted);">Nenhum produto cadastrado no catálogo ainda. Use a categoria Cadastro para adicionar o primeiro produto ou Planilhas para importar uma lista.</p></div>';
+  adminSelectedProductIds = adminSelectedProductIds.filter(function(id) {
+    return state.products.some(function(prod) { return String(prod.id) === String(id); });
+  });
+  var selectedCountEl = document.getElementById("adminSelectedCount");
+  if (selectedCountEl) selectedCountEl.textContent = adminSelectedProductIds.length + " selecionado(s)";
 
   var userHtml = "";
   for (var k = 0; k < state.users.length; k++) {
     var u = state.users[k];
     userHtml += '<tr>' +
-      '<td><input type="text" class="wide" value="' + escapeHistoricoText(String(u.name || "")) + '" onchange="editUser(' + u.id + ', \'name\', this.value)"></td>' +
-      '<td>' + (u.role === "admin" ? "Administrador (ADM)" : '<select aria-label="Período de ' + escapeHistoricoText(String(u.name || "funcionário")) + '" onchange="editUserShift(' + u.id + ', this.value)"><option value="1" ' + (Number(u.shift) === 1 ? 'selected' : '') + '>Diurno</option><option value="2" ' + (Number(u.shift) === 2 ? 'selected' : '') + '>Noturno</option></select>') + '</td>' +
-      '<td><input type="text" value="' + escapeHistoricoText(String(u.pin || "")) + '" onchange="editUser(' + u.id + ', \'pin\', this.value)"></td>' +
+      '<td><input type="text" class="wide" value="' + u.name + '" onchange="editUser(' + u.id + ', \'name\', this.value)"></td>' +
+      '<td>' + (u.role === "admin" ? "Administrador (ADM)" : "Turno " + (u.shift || "")) + '</td>' +
+      '<td><input type="text" value="' + u.pin + '" onchange="editUser(' + u.id + ', \'pin\', this.value)"></td>' +
       '<td>' + (u.id === 1 ? '<small>ADM Geral</small>' : '<button type="button" class="btn-danger" onclick="deleteUser(' + u.id + ')">Remover</button>') + '</td>' +
     '</tr>';
   }
@@ -5801,9 +5732,87 @@ function editProd(id, field, val) {
   renderAll();
 }
 
+function toggleAdminProductSelection(id, checked) {
+  var key = String(id);
+  if (checked) {
+    if (adminSelectedProductIds.indexOf(key) === -1) adminSelectedProductIds.push(key);
+  } else {
+    adminSelectedProductIds = adminSelectedProductIds.filter(function(item) { return item !== key; });
+  }
+  var countEl = document.getElementById("adminSelectedCount");
+  if (countEl) countEl.textContent = adminSelectedProductIds.length + " selecionado(s)";
+}
+
+function selectFilteredAdminProducts(selectAll) {
+  if (!selectAll) {
+    adminSelectedProductIds = [];
+  } else {
+    var queryEl = document.getElementById("adminSearchInput");
+    var query = queryEl ? queryEl.value.trim().toLowerCase() : "";
+    var onlyBlockedEl = document.getElementById("adminOnlyBlocked");
+    var onlyBlocked = !!(onlyBlockedEl && onlyBlockedEl.checked);
+    state.products.forEach(function(prod) {
+      if (onlyBlocked && !prod.noCount) return;
+      if (query) {
+        var nameMatch = String(prod.name || "").toLowerCase().indexOf(query) !== -1;
+        var codeMatch = String(prod.barcode || "").toLowerCase().indexOf(query) !== -1;
+        if (!nameMatch && !codeMatch) return;
+      }
+      var key = String(prod.id);
+      if (adminSelectedProductIds.indexOf(key) === -1) adminSelectedProductIds.push(key);
+    });
+  }
+  renderAdminSections();
+}
+
+function bulkDeleteProducts() {
+  var ids = adminSelectedProductIds.slice();
+  if (!ids.length) {
+    alert("Selecione pelo menos um produto.");
+    return;
+  }
+  if (!confirm("Excluir definitivamente " + ids.length + " produto(s) selecionado(s)? Essa ação remove os produtos do catálogo. Os registros históricos já fechados não serão apagados.")) return;
+  state.products = state.products.filter(function(prod) { return ids.indexOf(String(prod.id)) === -1; });
+  adminSelectedProductIds = [];
+  manualSave();
+  renderAll();
+}
+
+function bulkZeroStock(which) {
+  var ids = adminSelectedProductIds.slice();
+  if (!ids.length) {
+    alert("Selecione pelo menos um produto.");
+    return;
+  }
+  var label = which === "stockEntrada" ? "Depósito" : (which === "stockVitrine" ? "Vitrine" : "Depósito e Vitrine");
+  if (!confirm("Zerar " + label + " de " + ids.length + " produto(s) selecionado(s)? Os produtos continuarão cadastrados. As movimentações e fechamentos já registrados serão preservados.")) return;
+
+  var changed = 0;
+  state.products.forEach(function(prod) {
+    if (ids.indexOf(String(prod.id)) === -1) return;
+    var totalRep = (Number(prod.repT1) || 0) + (Number(prod.repT2) || 0);
+    var totalSell = (Number(prod.sellT1) || 0) + (Number(prod.sellT2) || 0);
+    var totalAdj = (Number(prod.adjT1) || 0) + (Number(prod.adjT2) || 0);
+    if (which === "stockEntrada" || which === "both") {
+      prod._baseEntrada = totalRep;
+      prod.stockEntrada = 0;
+    }
+    if (which === "stockVitrine" || which === "both") {
+      prod._baseVitrine = totalSell + totalAdj - totalRep;
+      prod.stockVitrine = 0;
+    }
+    changed++;
+  });
+  recalculateStocksFromDay();
+  manualSave();
+  renderAll();
+  alert(label + " zerado para " + changed + " produto(s).");
+}
+
 function deleteProd(id) {
   if (!confirm("Excluir este produto?")) return;
   state.products = state.products.filter(function(p) { return p.id !== id; });
+  adminSelectedProductIds = adminSelectedProductIds.filter(function(item) { return item !== String(id); });
   manualSave();
   renderAll();
 }
@@ -5849,7 +5858,7 @@ function novoDia() {
   state.shiftOperators.t2 = "";
   manualSave();
   renderAll();
-  alert("Dia salvo no histórico e Diurno (Turno 1) reaberto para o novo dia!");
+  alert("Dia salvo no histórico e Turno 1 reaberto para o novo dia!");
 }
 
 function exportBackupJSON() {
@@ -6190,39 +6199,21 @@ function addUser() {
   var name = document.getElementById("newUserName").value.trim();
   var role = document.getElementById("newUserRole").value;
   var pin = document.getElementById("newUserPin").value.trim();
-  var shiftSelect = document.getElementById("newUserShift");
-  if (!name || !pin) return alert("Preencha o nome e a senha individual.");
-  if (role === "caixa" && state.users.filter(function(u) { return u.role === "caixa"; }).length >= 4) {
-    return alert("O sistema está configurado para quatro funcionários. Edite os acessos existentes para trocar nomes, senhas ou períodos.");
+  if (!name || !pin) {
+    return alert("Preencha o nome e a senha.");
   }
-  if (state.users.some(function(u) { return String(u.name || "").trim().toLowerCase() === name.toLowerCase(); })) {
-    return alert("Já existe um acesso com esse nome. Use um nome diferente.");
+  var shiftNum = null;
+  if (role === "caixa") {
+    var match = name.match(/[12]/);
+    shiftNum = match ? parseInt(match[0], 10) : 1;
+    if (shiftNum !== 1 && shiftNum !== 2) return alert("Só é permitido cadastrar Turno 1 ou Turno 2.");
   }
-  var shiftNum = role === "caixa" ? (shiftSelect ? Number(shiftSelect.value) : 1) : null;
-  if (role === "caixa" && shiftNum !== 1 && shiftNum !== 2) return alert("Selecione Diurno ou Noturno.");
   state.users.push({ id: Date.now(), name: name, role: role, pin: pin, shift: shiftNum });
   document.getElementById("newUserName").value = "";
   document.getElementById("newUserPin").value = "";
   manualSave();
   renderAll();
   populateLoginUsers();
-  alert(role === "admin" ? "Acesso ADM cadastrado." : "Funcionário cadastrado no período " + nomePeriodoTurno(shiftNum) + ".");
-}
-
-function editUserShift(id, value) {
-  var shift = Number(value);
-  if (shift !== 1 && shift !== 2) return;
-  var user = state.users.find(function(u) { return u.id === id; });
-  if (!user || user.role !== "caixa") return;
-  if (!currentUser || currentUser.role !== "admin") return alert("Somente o ADM pode alterar o período do funcionário.");
-  if (!confirm("Alterar " + user.name + " para o período " + nomePeriodoTurno(shift) + "? O histórico de fechamentos anteriores será mantido.")) {
-    renderAll();
-    return;
-  }
-  user.shift = shift;
-  manualSave();
-  populateLoginUsers();
-  renderAll();
 }
 
 function editUser(id, field, val) {
@@ -6351,8 +6342,8 @@ function renderPlanilhaDiaria() {
         '<div><small>Vitrine atual</small><strong>' + vitAtual + ' un</strong></div>' +
       '</div>' +
       '<div class="diaria-turn-grid">' +
-        '<div><small>Diurno (Turno 1) · C / R / V / F</small><strong>' + t1Str + '</strong></div>' +
-        '<div><small>Noturno (Turno 2) · C / R / V / F</small><strong>' + t2Str + '</strong></div>' +
+        '<div><small>Turno 1 · C / R / V / F</small><strong>' + t1Str + '</strong></div>' +
+        '<div><small>Turno 2 · C / R / V / F</small><strong>' + t2Str + '</strong></div>' +
       '</div>' +
       '<div class="diaria-sales-line"><span>Vendido no dia</span><strong>' + totUn + ' un</strong><strong>' + formatBRL(totVal) + '</strong></div>' +
       '<div class="diaria-divergence-line">Conferência: ' + (p.noCount ? 'Bloqueado' : (hasDivergence ? 'Verificar falta/sobra' : 'Sem divergência')) + '</div>' +
@@ -6402,7 +6393,6 @@ window.addEventListener("storage", function(ev) {
 });
 
 function renderAll() {
-  try { toggleNewUserPeriod(); } catch (e) {}
   try { recalculateStocksFromDay(); } catch (e) {}
   try { renderShiftBanner(); } catch (e) {}
   try { renderCaixaTurno(); } catch (e) {}
