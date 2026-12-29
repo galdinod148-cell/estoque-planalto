@@ -2994,6 +2994,25 @@ var cloudWritePayloads = [];
 var localStateVersion = 0;
 var cloudRevision = 0;
 var cloudConflict = false;
+
+// Identificador exclusivo desta aba/dispositivo lógico.
+// Não usar apenas o UID do Firebase: vários aparelhos podem compartilhar
+// a mesma conta e, portanto, o mesmo UID. sessionStorage mantém o ID após
+// recarregar a aba, mas separa sessões/abas independentes.
+var cloudWriterId = (function() {
+  var key = "posto_planalto_sync_writer_id";
+  try {
+    var existing = sessionStorage.getItem(key);
+    if (existing) return existing;
+    var generated = (window.crypto && typeof window.crypto.randomUUID === "function")
+      ? window.crypto.randomUUID()
+      : ("tab-" + Date.now() + "-" + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
+    sessionStorage.setItem(key, generated);
+    return generated;
+  } catch (e) {
+    return "tab-" + Date.now() + "-" + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+  }
+})();
 var cloudStateRef = fbDb.ref("postoPlanaltoEstoque");
 
 function atualizarBadgeNuvem(online, texto) {
@@ -3065,7 +3084,8 @@ function enviarEstadoParaNuvem() {
   payloadObject._syncMeta = {
     revision: nextRevision,
     updatedAt: Date.now(),
-    writer: String(fbAuth.currentUser.uid || "device")
+    writer: cloudWriterId,
+    userUid: String(fbAuth.currentUser.uid || "")
   };
   var payload = JSON.stringify(payloadObject);
 
@@ -3177,7 +3197,7 @@ function iniciarSincroniaTempoReal() {
       var remoteWriter = remoteNormalized._syncMeta
         ? String(remoteNormalized._syncMeta.writer || "")
         : "";
-      var currentWriter = fbAuth.currentUser ? String(fbAuth.currentUser.uid || "") : "";
+      var currentWriter = cloudWriterId;
       var isOwnWriteEcho = !!currentWriter && remoteWriter === currentWriter && (
         (cloudWriteInFlight && incomingRevision === cloudRevision + 1) ||
         (incomingRevision <= cloudRevision && incomingRevision > 0)
