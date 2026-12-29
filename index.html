@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Controle de Estoque - Posto Planalto (v17.2 Diagnóstico e Proteção de Dados)</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -876,6 +877,18 @@ label {
   </div>
 </div>
 
+<div id="scannerModal" class="scanner-modal hidden">
+  <div class="scanner-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <h3 id="scannerTitle">Leitor de Código (Câmera)</h3>
+      <button type="button" class="btn-outline" onclick="fecharScanner()">Fechar</button>
+    </div>
+    <p id="scannerHint" style="font-size:0.84rem; color:var(--muted); margin:0 0 10px 0;">Aponte a câmera do celular para o código de barras ou QR Code do produto.</p>
+    <div id="qrReaderBox"></div>
+    <p id="scannerStatus" style="font-size:0.84rem; font-weight:bold; color:var(--primary); margin:0; min-height:20px;"></p>
+  </div>
+</div>
+
 <div id="loginScreen" class="login-wrapper">
   <h2>Controle de Estoque</h2>
   <p style="text-align:center; color:var(--muted); font-size:0.9rem; margin-bottom:20px;">Empresa: 10 - POSTO PLANALTO (v25)</p>
@@ -913,6 +926,7 @@ label {
       <span id="saveToast" class="save-toast hidden">Salvo com sucesso!</span>
       <span id="cloudStatusBadge" class="sync-pill">Conectando Nuvem...</span>
 
+      <button type="button" class="btn-primary" onclick="abrirScanner('shift')">Ler Código (Câmera)</button>
       <button type="button" class="btn-success" onclick="manualSave()">Salvar Dados</button>
       <button type="button" class="btn-outline" onclick="window.print()">Imprimir Tela</button>
       <span id="currentUserName" style="font-weight:bold;"></span>
@@ -953,6 +967,7 @@ label {
             <small style="color:var(--muted);" id="caixaTurnoSub"></small>
           </div>
           <div id="shiftUtilityButtons" style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-primary" onclick="abrirScanner('shift')">Ler Código na Câmera</button>
             <button type="button" class="btn-outline" onclick="exportVendasCSV()">Exportar Planilha (CSV)</button>
             <button type="button" class="btn-success" onclick="manualSave()">Salvar Lançamentos</button>
           </div>
@@ -1173,6 +1188,7 @@ label {
             <h3>Lançar Compra no Estoque (Sem Mexer na Vitrine)</h3>
             <small style="color:var(--muted);">Ideal para quem cuida de compras: atualiza apenas o Estoque de Entrada / Depósito sem alterar a Vitrine nem os lançamentos dos turnos.</small>
           </div>
+          <button type="button" class="btn-primary" onclick="abrirScanner('compraProd')">Ler Código na Câmera</button>
         </div>
         <div class="form-row">
           <div class="form-group" style="flex:2; min-width:220px;">
@@ -1335,6 +1351,7 @@ label {
       <div class="card adm-product-section" id="admProdCadastro">
         <div class="card-header">
           <h3>Cadastrar Novo Produto (Entra no Estoque de Entrada)</h3>
+          <button type="button" class="btn-primary" onclick="abrirScanner('newProd')">Ler Código na Câmera</button>
         </div>
         <div class="form-row">
           <div class="form-group">
@@ -1373,6 +1390,7 @@ label {
             <label class="filter-check"><input type="checkbox" id="adminOnlyBlocked" onchange="renderAdminSections()"> Apenas bloqueados</label>
             <button type="button" class="btn-outline" onclick="setAllBlockInCategory(true)">Bloquear Filtrados</button>
             <button type="button" class="btn-outline" onclick="setAllBlockInCategory(false)">Liberar Filtrados</button>
+            <button type="button" class="btn-primary" onclick="abrirScanner('adminSearch')">Ler Código na Câmera</button>
           </div>
           <div class="adm-bulk-tools" style="margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--card);">
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
@@ -2960,6 +2978,8 @@ var caixaSearch = "";
 var hideBlockedInShift = true;
 var highlightedProdId = null;
 
+var html5QrCode = null;
+var scannerMode = "shift";
 
 // CONFIGURAÇÃO DO SEU FIREBASE (POSTO PLANALTO)
 
