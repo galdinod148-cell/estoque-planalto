@@ -876,7 +876,128 @@ label {
   </div>
 </div>
 
-<div id="tab-planilha-diaria" class="tab-content hidden">
+<div id="loginScreen" class="login-wrapper">
+  <h2>Controle de Estoque</h2>
+  <p style="text-align:center; color:var(--muted); font-size:0.9rem; margin-bottom:20px;">Empresa: 10 - POSTO PLANALTO (v25)</p>
+
+  <div class="form-group">
+    <label for="loginUserSelect">Selecione o Acesso</label>
+    <select id="loginUserSelect" onchange="toggleShiftField()">
+      <option value="1" data-role="admin">ADM</option>
+      <option value="2" data-role="caixa">Diurno (Turno 1)</option>
+      <option value="3" data-role="caixa">Noturno (Turno 2)</option>
+    </select>
+  </div>
+
+  <div class="form-group hidden" id="shiftSelectGroup">
+    <label for="loginShiftSelect">Período de Trabalho</label>
+    <select id="loginShiftSelect" disabled>
+      <option value="1">Diurno</option>
+      <option value="2">Noturno</option>
+    </select>
+  </div>
+
+  <div class="form-group">
+    <label for="loginPinInput">Senha de Acesso</label>
+    <input type="password" id="loginPinInput" placeholder="Digite sua senha" onkeydown="if(event.key==='Enter'){fazerLogin();}">
+  </div>
+
+  <button type="button" class="btn-primary" style="width:100%; padding:12px; font-size:1rem;" onclick="fazerLogin()">Entrar no Sistema</button>
+  <p id="loginError" style="color:#dc2626; font-size:0.88rem; text-align:center; font-weight:bold; margin-top:12px;"></p>
+</div>
+
+<div id="appScreen" class="hidden">
+  <header>
+    <h1>Estoque Conveniência & Posto</h1>
+    <div class="user-badge">
+      <span id="saveToast" class="save-toast hidden">Salvo com sucesso!</span>
+      <span id="cloudStatusBadge" class="sync-pill">Conectando Nuvem...</span>
+
+      <button type="button" class="btn-success" onclick="manualSave()">Salvar Dados</button>
+      <button type="button" class="btn-outline" onclick="window.print()">Imprimir Tela</button>
+      <span id="currentUserName" style="font-weight:bold;"></span>
+      <span id="currentUserRoleBadge" class="badge"></span>
+      <button type="button" class="btn-outline" onclick="fazerLogout()">Sair / Trocar Usuário</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="shift-banner" id="shiftControlBanner">
+      <div>
+        <div style="font-weight:bold; font-size:0.95rem;" id="shiftBannerTitle">Controle de Abertura e Fechamento de Turno</div>
+        <div class="shift-status-row" id="shiftStatusBadges" style="margin-top:6px;"></div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;" id="shiftActionButtons"></div>
+      <button type="button" class="btn-outline" id="btnViewLastClosedShift"
+        onclick="toggleLastClosedShiftView()"
+        style="border-color:#d4af37;color:#f5d061;background:#181b22;">
+        Ver último turno fechado
+      </button>
+    </div>
+
+    <div id="lastClosedShiftPanel" class="card hidden" style="margin-top:12px;">
+      <div class="card-header">
+        <div><h3 style="margin:0;">Último turno fechado</h3><small id="lastClosedShiftMeta" style="color:var(--muted);"></small></div>
+        <button type="button" class="btn-outline" onclick="closeLastClosedShiftView()">Fechar visualização</button>
+      </div>
+      <div id="lastClosedShiftContent"></div>
+    </div>
+
+    <div class="nav-tabs" id="mainNavTabs"></div>
+
+    <div id="tab-caixa-turno" class="tab-content hidden">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 id="caixaTurnoTitle">Conferência do Turno</h3>
+            <small style="color:var(--muted);" id="caixaTurnoSub"></small>
+          </div>
+          <div id="shiftUtilityButtons" style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-outline" onclick="exportVendasCSV()">Exportar Planilha (CSV)</button>
+            <button type="button" class="btn-success" onclick="manualSave()">Salvar Lançamentos</button>
+          </div>
+        </div>
+        <div id="shiftOperatorBox" style="display:flex; gap:10px; align-items:end; flex-wrap:wrap; padding:12px; margin:10px 0; background:#f8fafc; border:1px solid var(--border); border-radius:10px;">
+          <div style="flex:1; min-width:220px;">
+            <label for="shiftOperatorName" style="display:block; font-weight:600; margin-bottom:5px;">Nome do operador — Turno <span id="shiftOperatorNumber">1</span></label>
+            <input type="text" id="shiftOperatorName" maxlength="80" placeholder="Digite o nome do operador" style="width:100%;">
+          </div>
+          <button type="button" class="btn-primary" onclick="salvarNomeOperadorTurno()">Salvar nome do operador</button>
+        </div>
+        <div id="caixaAjustesVitrineAviso" class="hidden" style="padding:12px;margin:10px 0;background:#3b2f12;border:1px solid #d4af37;border-radius:8px;color:#fde68a;">
+          <strong>ATENÇÃO — AJUSTE DE VITRINE PELO ADM</strong>
+          <div id="caixaAjustesVitrineLista" style="margin-top:6px;font-size:.88rem;"></div>
+          <small style="display:block;margin-top:8px;color:#fef3c7;">Este ajuste não é venda. A Contagem Inicial permanece como foi lançada; o ajuste aparece separado e já é considerado no Previsto Final.</small>
+        </div>
+        <div class="cat-bar" id="catBar-caixa"></div>
+        <div id="turnFunctionNav" class="turn-function-nav" aria-label="Categorias do turno"></div>
+        <p id="turnViewCaption" class="turn-view-caption">Resumo e identificação dos produtos</p>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th style="min-width:190px; position:sticky; left:0; z-index:2; background:#f8fafc;">Produto</th>
+                <th>Código</th>
+                <th>Setor</th>
+                <th>Depósito</th>
+                <th>Cont. Inicial</th>
+                <th>Status Inicial</th>
+                <th>Reposição</th>
+                <th>Vendas</th>
+                <th>Previsto Final</th>
+                <th>Cont. Final</th>
+                <th>Diferença</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-caixa"></tbody>
+          </table>
+        </div>
+      <div id="mobileShiftCards" class="mobile-shift-cards"></div>
+  
+      </div>
+    </div>
+
+    <div id="tab-planilha-diaria" class="tab-content hidden">
       <div class="card">
         <div class="card-header">
           <div>
@@ -3207,7 +3328,152 @@ function parsePtNumber(raw) {
   return isNaN(n) ? 0 : n;
 }
 
-function fecharScanner() { /* Leitor de câmera removido; mantém compatibilidade com o logout. */ }
+function abrirScanner(mode) {
+  scannerMode = mode || "shift";
+  var modal = document.getElementById("scannerModal");
+  var titleEl = document.getElementById("scannerTitle");
+  var statusEl = document.getElementById("scannerStatus");
+
+  if (mode === "newProd") {
+    titleEl.textContent = "Ler Código para Novo Produto";
+  } else if (mode === "compraProd") {
+    titleEl.textContent = "Ler Código para Entrada de Compra";
+  } else if (mode === "adminSearch") {
+    titleEl.textContent = "Buscar Produto por Código (ADM)";
+  } else {
+    titleEl.textContent = "Ler Código do Produto (Turno " + activeShift + ")";
+  }
+  statusEl.textContent = "Iniciando câmera...";
+  modal.classList.remove("hidden");
+
+  if (typeof Html5Qrcode === "undefined") {
+    statusEl.textContent = "Biblioteca da câmera indisponível. Verifique a conexão com a internet.";
+    return;
+  }
+
+  if (!html5QrCode) {
+    html5QrCode = new Html5Qrcode("qrReaderBox");
+  }
+
+  var config = {
+    fps: 10,
+    qrbox: { width: 250, height: 150 },
+    formatsToSupport: [
+      Html5QrcodeSupportedFormats.EAN_13,
+      Html5QrcodeSupportedFormats.EAN_8,
+      Html5QrcodeSupportedFormats.UPC_A,
+      Html5QrcodeSupportedFormats.UPC_E,
+      Html5QrcodeSupportedFormats.CODE_128,
+      Html5QrcodeSupportedFormats.CODE_39,
+      Html5QrcodeSupportedFormats.ITF,
+      Html5QrcodeSupportedFormats.QR_CODE
+    ]
+  };
+
+  html5QrCode.start(
+    { facingMode: "environment" },
+    config,
+    function(decodedText) {
+      var code = String(decodedText || "").trim();
+      if (!code) return;
+      processarCodigoLido(code);
+    },
+    function() {}
+  ).then(function() {
+    statusEl.textContent = "Câmera ativa — aponte para o código.";
+  }).catch(function() {
+    statusEl.textContent = "Não foi possível abrir a câmera. Use HTTPS/localhost e permita a câmera no navegador.";
+  });
+}
+
+function fecharScanner() {
+  var modal = document.getElementById("scannerModal");
+  if (modal) modal.classList.add("hidden");
+  if (html5QrCode && html5QrCode.isScanning) {
+    html5QrCode.stop().catch(function() {});
+  }
+}
+
+function processarCodigoLido(code) {
+  var cleanCode = code.toLowerCase();
+  if (scannerMode === "newProd") {
+    var inp = document.getElementById("newProdBarcode");
+    if (inp) inp.value = code;
+    fecharScanner();
+    alert("Código lido: " + code);
+    return;
+  }
+
+  if (scannerMode === "compraProd") {
+    var foundCompra = null;
+    for (var ci = 0; ci < state.products.length; ci++) {
+      var cp = state.products[ci];
+      if ((cp.barcode && String(cp.barcode).trim().toLowerCase() === cleanCode) || String(cp.id) === code) {
+        foundCompra = cp;
+        break;
+      }
+    }
+    fecharScanner();
+    if (!foundCompra) {
+      alert("Código (" + code + ") não encontrado no cadastro.");
+      return;
+    }
+    var sf = document.getElementById("compraSearchFilter");
+    if (sf) sf.value = code;
+    populateCompraSelect(foundCompra.id);
+    var qtyInp = document.getElementById("compraQtyInput");
+    if (qtyInp) qtyInp.focus();
+    return;
+  }
+
+  if (scannerMode === "adminSearch") {
+    var admSearch = document.getElementById("adminSearchInput");
+    if (admSearch) {
+      admSearch.value = code;
+      renderAdminSections();
+    }
+    fecharScanner();
+    return;
+  }
+
+  var found = null;
+  for (var i = 0; i < state.products.length; i++) {
+    var p = state.products[i];
+    if ((p.barcode && String(p.barcode).trim().toLowerCase() === cleanCode) || String(p.id) === code) {
+      found = p;
+      break;
+    }
+  }
+
+  fecharScanner();
+
+  if (!found) {
+    alert("Código lido (" + code + ") não encontrado em nenhum produto. Cadastre o código no produto pela aba do ADM.");
+    return;
+  }
+
+  highlightedProdId = found.id;
+  selectedCat = "Todos";
+  caixaSearch = code;
+
+  if (currentUser && currentUser.role === "caixa") {
+    var navBtns = document.querySelectorAll(".nav-tab");
+    openTab("caixa-turno", navBtns[0]);
+    setTimeout(function() {
+      var targetInput = document.getElementById("sell-input-" + found.id);
+      if (targetInput && !targetInput.disabled) {
+        targetInput.focus();
+      }
+    }, 120);
+  } else {
+    var admSearchInput = document.getElementById("adminSearchInput");
+    if (admSearchInput) {
+      admSearchInput.value = code;
+      renderAdminSections();
+    }
+    alert("Produto encontrado: " + found.name + " (Código: " + code + ")");
+  }
+}
 
 var pendingShiftToOpen = null;
 
@@ -6283,7 +6549,7 @@ function renderTurnFunctionNav(){
     ["closing","🏁","Fechamento","Contagem final do turno"],
     ["differences","⚠️","Sobras e faltas","Conferência das diferenças"],
     ["order","⇅","Organizar produtos","Defina a ordem em que os produtos aparecem"],
-    ["tools","🧰","Operador e ferramentas","Nome, salvar e exportar"]
+    ["tools","🧰","Operador e ferramentas","Nome, câmera, salvar e exportar"]
   ];
   if(turnFunctionCategory === "menu"){
     el.innerHTML='<div class="turn-category-heading"><div><strong>Áreas do turno</strong><span>Toque em uma categoria para acessar os lançamentos</span></div><span class="turn-menu-hint">MENU PRINCIPAL</span></div><div class="turn-category-grid">'+items.map(function(x){return '<button type="button" class="turn-category-card" aria-label="Abrir '+x[2]+'" onclick="setTurnFunctionCategory(\''+x[0]+'\')"><span class="turn-category-icon">'+x[1]+'</span><span class="turn-category-copy"><strong>'+x[2]+'</strong><small>'+x[3]+'</small></span><span class="turn-category-arrow">›</span></button>';}).join('')+'</div>';
@@ -6296,7 +6562,7 @@ function setTurnFunctionCategory(category){
   if(category === "order") turnProductOrderDraft=state.products.slice();
   else if(turnFunctionCategory === "order") turnProductOrderDraft=null;
   turnFunctionCategory=category; renderTurnFunctionNav(); sincronizarCartoesMobileComTabela();
-  var labels={menu:"Escolha uma categoria para continuar",overview:"Resumo e identificação dos produtos",initial:"Lançamento da contagem de abertura da vitrine",replenishment:"Registro de reposições que reduzem o depósito",sales:"Lançamento das vendas, que reduzem somente a vitrine",closing:"Contagem final e conferência do previsto",differences:"Conferência de sobras, faltas e divergências",order:"Organize a sequência dos produtos. A ordem será salva e sincronizada, sem alterar os lançamentos.",tools:"Nome do operador, salvar lançamentos e exportar CSV"};
+  var labels={menu:"Escolha uma categoria para continuar",overview:"Resumo e identificação dos produtos",initial:"Lançamento da contagem de abertura da vitrine",replenishment:"Registro de reposições que reduzem o depósito",sales:"Lançamento das vendas, que reduzem somente a vitrine",closing:"Contagem final e conferência do previsto",differences:"Conferência de sobras, faltas e divergências",order:"Organize a sequência dos produtos. A ordem será salva e sincronizada, sem alterar os lançamentos.",tools:"Nome do operador, leitura por câmera, salvar lançamentos e exportar CSV"};
   var el=document.getElementById("turnViewCaption"); if(el) el.textContent=labels[category]||labels.menu;
 }
 
